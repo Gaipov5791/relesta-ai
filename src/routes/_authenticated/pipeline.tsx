@@ -1,6 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { conversionPct } from "@/lib/format";
@@ -126,6 +126,11 @@ function Pipeline() {
             <span className="hidden sm:inline">{t("createObject")}</span>
             <span className="sm:hidden">+</span>
           </Button>
+          {member.data && (
+            <Link to="/team" aria-label={locale === "ru" ? "Команда" : "Team"} title={locale === "ru" ? "Команда" : "Team"} className="text-muted-foreground hover:text-foreground">
+              <Users className="h-4 w-4" />
+            </Link>
+          )}
           <button onClick={signOut} aria-label={t("signOut")} title={t("signOut")} className="text-muted-foreground hover:text-foreground">
             <LogOut className="h-4 w-4" />
           </button>
