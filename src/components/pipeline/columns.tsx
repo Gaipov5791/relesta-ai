@@ -4,7 +4,8 @@ import { useI18n } from "@/lib/i18n";
 import { flag, formatElapsed, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card, Chip, ColumnHead, Empty } from "./parts";
-import { avatarFor, photoUrl, type LeadRow, type ObjectRow, type PostRow, type PostType, type Template } from "./data";
+import { avatarFor, type LeadRow, type ObjectRow, type PostRow, type PostType, type Template } from "./data";
+import { PhotoGallery } from "./photo-gallery";
 
 export function NewObjectsColumn({ objects, signed, onOpen }: { objects: ObjectRow[]; signed: Record<string, string>; onOpen: (o: ObjectRow) => void }) {
   const { t, locale } = useI18n();
@@ -14,11 +15,10 @@ export function NewObjectsColumn({ objects, signed, onOpen }: { objects: ObjectR
       <div className="grid gap-2">
         {objects.length === 0 && <Empty>{t("emptyObjects")}</Empty>}
         {objects.map((o) => {
-          const cover = photoUrl(o.photo_urls[0], signed);
           const uploading = o.status === "uploading";
           return (
             <Card key={o.id} onClick={() => onOpen(o)} className="p-2">
-              {cover && <img src={cover} alt={o.title} loading="lazy" className="mb-2 h-20 w-full rounded-md object-cover" />}
+              <PhotoGallery paths={o.photo_urls} signed={signed} title={o.title} compact />
               <div className="px-1.5 pb-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[13.5px] font-semibold">{formatPrice(Number(o.price), o.currency, locale)}</span>
@@ -103,7 +103,7 @@ function useNow(ms = 1000) {
 const titleFor = (p: PostRow, locale: string) =>
   (p.post_translations.find((x) => x.locale === locale) ?? p.post_translations[0])?.title ?? "—";
 
-export function ReviewColumn({ posts, onOpen }: { posts: PostRow[]; onOpen: (p: PostRow) => void }) {
+export function ReviewColumn({ posts, signed, onOpen }: { posts: PostRow[]; signed: Record<string, string>; onOpen: (p: PostRow) => void }) {
   const { t, locale } = useI18n();
   const now = useNow();
   return (
@@ -117,6 +117,7 @@ export function ReviewColumn({ posts, onOpen }: { posts: PostRow[]; onOpen: (p: 
           const locales = p.post_translations.map((x) => x.locale).sort((a, b) => (a === "ru" ? -1 : b === "ru" ? 1 : 0));
           return (
             <Card key={p.id} accent="wait" onClick={() => onOpen(p)} className="px-3 py-3">
+              <PhotoGallery paths={p.objects?.photo_urls ?? []} signed={signed} title={p.objects?.title ?? titleFor(p, locale)} compact />
               <div className="flex items-center justify-between font-mono text-[11px]">
                 <span className="text-muted-foreground">#P-{p.number}</span>
                 <span className={cn("font-semibold", late ? "text-destructive" : "text-wait")}>⏱ {formatElapsed(elapsed)}</span>

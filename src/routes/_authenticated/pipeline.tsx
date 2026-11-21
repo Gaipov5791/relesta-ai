@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -30,6 +31,7 @@ type ColKey = "cNew" | "cGen" | "cReview" | "cSched" | "cLeads";
 function Pipeline() {
   const { t, locale, setLocale } = useI18n();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useBoard();
   const member = useIsTeamMember();
   const [filter, setFilter] = useState<CountryFilter>("all");
@@ -51,7 +53,7 @@ function Pipeline() {
     startToday.setHours(0, 0, 0, 0);
     const scheduled = posts
       .filter((p) => p.scheduled_at && (p.status === "scheduled" || (p.status === "published" && new Date(p.scheduled_at) >= startToday)))
-      .sort((a, b) => a.scheduled_at!.localeCompare(b.scheduled_at!));
+      .sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""));
     const leads = data.leads.filter((l) => passes(filter, l.objects?.country_code));
     const withContact = leads.filter((l) => l.phone).length;
     return {
@@ -70,19 +72,21 @@ function Pipeline() {
     };
   }, [data, filter]);
 
-  const signed = useSignedUrls(data?.objects.flatMap((o) => o.photo_urls.slice(0, 1)) ?? []);
+  const signed = useSignedUrls([...(data?.objects.flatMap((o) => o.photo_urls) ?? []), ...(data?.posts.flatMap((p) => p.objects?.photo_urls ?? []) ?? [])]);
   const allActiveObjects = data?.objects.filter((o) => o.status !== "archived" && o.status !== "uploading") ?? [];
 
   const signOut = async () => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
     await supabase.auth.signOut();
-    navigate({ to: "/auth", search: { next: undefined } });
+    navigate({ to: "/auth", search: { next: undefined }, replace: true });
   };
 
   const cols: { key: ColKey; node: React.ReactNode }[] = view
     ? [
         { key: "cNew", node: <NewObjectsColumn objects={view.objects} signed={signed} onOpen={setOpenObj} /> },
-        { key: "cGen", node: <GenerationColumn posts={view.posts} templates={data!.templates} running={running} onPick={(ty) => { setGenObject(null); setGenType(ty); }} /> },
-        { key: "cReview", node: <ReviewColumn posts={view.review} onOpen={setOpenPost} /> },
+        { key: "cGen", node: <GenerationColumn posts={view.posts} templates={data?.templates ?? []} running={running} onPick={(ty) => { setGenObject(null); setGenType(ty); }} /> },
+        { key: "cReview", node: <ReviewColumn posts={view.review} signed={signed} onOpen={setOpenPost} /> },
         { key: "cSched", node: <ScheduleColumn posts={view.scheduled} onOpen={setOpenPost} /> },
         { key: "cLeads", node: <LeadsColumn leads={view.leads} total={view.kpi.leads} onOpen={setOpenLead} /> },
       ]
@@ -195,7 +199,7 @@ function Pipeline() {
       <CreateObjectDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ObjectDialog obj={openObj} signed={signed} onClose={() => setOpenObj(null)} onGenerate={(o) => { setOpenObj(null); setGenObject(o.id); setGenType("listing"); }} />
       <GenerateDialog type={genType} objectId={genObject} objects={allActiveObjects} onClose={() => setGenType(null)} onRunning={setRunning} />
-      <PostDialog post={openPost} posts={data?.posts ?? []} channels={data?.channels ?? []} onClose={() => setOpenPost(null)} />
+      <PostDialog post={openPost} posts={data?.posts ?? []} channels={data?.channels ?? []} signed={signed} onClose={() => setOpenPost(null)} />
       <LeadDialog lead={openLead} onClose={() => setOpenLead(null)} />
     </div>
   );

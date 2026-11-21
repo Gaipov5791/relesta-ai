@@ -16,6 +16,7 @@ import { deepLink, flag, formatPrice } from "@/lib/format";
 import { generatePosts, publishNow } from "@/lib/posts.functions";
 import { Chip } from "./parts";
 import { photoUrl, type Channel, type LeadRow, type ObjectRow, type PostRow, type PostType } from "./data";
+import { PhotoGallery } from "./photo-gallery";
 
 const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ["board"] });
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -90,7 +91,7 @@ export function CreateObjectDialog({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[88dvh] max-w-lg touch-pan-y overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle>{t("createObject").replace("+ ", "")}</DialogTitle>
         </DialogHeader>
@@ -184,12 +185,12 @@ export function ObjectDialog({
   };
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[88dvh] max-w-lg touch-pan-y overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">{flag(obj.country_code)} {obj.title}</DialogTitle>
           <DialogDescription>{obj.location}</DialogDescription>
         </DialogHeader>
-        {photos[0] && <img src={photos[0]} alt={obj.title} className="h-48 w-full rounded-lg object-cover" />}
+        <PhotoGallery key={obj.id} paths={obj.photo_urls} signed={signed} title={obj.title} />
         <div className="grid grid-cols-2 gap-3 text-[13px]">
           <div><div className="text-[11px] text-muted-foreground">{t("price")}</div><div className="font-semibold">{formatPrice(Number(obj.price), obj.currency, locale)}</div></div>
           <div><div className="text-[11px] text-muted-foreground">ROI</div><div className="font-mono font-semibold">{obj.yield_pct ?? "—"}%</div></div>
@@ -311,7 +312,7 @@ const toLocalInput = (d: Date) => {
   return new Date(d.getTime() - off).toISOString().slice(0, 16);
 };
 
-export function PostDialog({ post, posts, channels, onClose }: { post: PostRow | null; posts: PostRow[]; channels: Channel[]; onClose: () => void }) {
+export function PostDialog({ post, posts, channels, signed, onClose }: { post: PostRow | null; posts: PostRow[]; channels: Channel[]; signed: Record<string, string>; onClose: () => void }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const publish = useServerFn(publishNow);
@@ -390,7 +391,7 @@ export function PostDialog({ post, posts, channels, onClose }: { post: PostRow |
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[88dvh] max-w-xl touch-pan-y overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-mono text-[14px]">
             #P-{post.number}
@@ -398,6 +399,7 @@ export function PostDialog({ post, posts, channels, onClose }: { post: PostRow |
             <span className="font-sans text-[12px] font-normal text-muted-foreground">{t(post.type as DictKey)} · {post.edit_count} {t("edits")}</span>
           </DialogTitle>
         </DialogHeader>
+        <PhotoGallery key={post.id} paths={post.objects?.photo_urls ?? []} signed={signed} title={post.objects?.title ?? `#P-${post.number}`} />
         <Tabs defaultValue={post.post_translations.some((x) => x.locale === "ru") ? "ru" : "en"}>
           <TabsList className="font-mono">
             <TabsTrigger value="ru">RU</TabsTrigger>
@@ -486,12 +488,12 @@ export function LeadDialog({ lead, onClose }: { lead: LeadRow | null; onClose: (
   const row = (k: DictKey, v: React.ReactNode) => (
     <div className="flex justify-between gap-4 border-b py-2 text-[13px] last:border-0">
       <span className="text-muted-foreground">{t(k)}</span>
-      <span className="text-right">{v}</span>
+      <span className="min-w-0 break-words text-right">{v}</span>
     </div>
   );
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-h-[88dvh] max-w-md touch-pan-y overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle>{lead.name}</DialogTitle>
           <DialogDescription>{t("received")}: {fmt(lead.created_at)}</DialogDescription>

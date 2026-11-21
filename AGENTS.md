@@ -32,3 +32,6 @@ use the editor.
 - Board data is read/written from the browser via the Cloud client under team-wide authenticated RLS; only AI generation and Telegram publishing run in server functions (`src/lib/posts.functions.ts`) — keeps secrets server-side with a simple client.
 - Lead attribution uses the deep link `t.me/<bot>?start=p{postNumber}_{locale}` (helpers in `src/lib/format.ts`); the bot webhook at `/api/public/telegram/webhook` creates leads from it.
 - Data access is gated by membership in a team member list checked by a database function, not by being signed in — new sign-ups get no data until added.
+- Await browser session restoration in the root beforeLoad without changing the managed authenticated gate; asynchronous preview storage must hydrate before child navigation.
+- Property and review galleries share PhotoGallery and use every linked object photo; no independent post-media state is needed.
+- Telegram publishes linked object photos through the tested sendPublication helper using multipart downloads; albums keep full text and tracking buttons in a following message because Telegram albums cannot carry inline keyboards.

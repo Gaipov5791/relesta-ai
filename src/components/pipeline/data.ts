@@ -15,7 +15,7 @@ export type Translation = T["post_translations"]["Row"];
 export type PostRow = T["posts"]["Row"] & {
   post_translations: Translation[];
   channels: Pick<Channel, "name"> | null;
-  objects: Pick<ObjectRow, "country_code" | "title"> | null;
+  objects: Pick<ObjectRow, "country_code" | "title" | "photo_urls"> | null;
 };
 export type LeadRow = T["leads"]["Row"] & {
   posts: { number: number } | null;
@@ -32,7 +32,7 @@ export const boardQuery = queryOptions({
       supabase.from("objects").select("*").order("created_at", { ascending: false }),
       supabase
         .from("posts")
-        .select("*, post_translations(*), channels(name), objects(country_code, title)")
+        .select("*, post_translations(*), channels(name), objects(country_code, title, photo_urls)")
         .order("created_at", { ascending: false }),
       supabase
         .from("leads")
@@ -66,13 +66,14 @@ const AVATARS: Record<string, string> = { "Анна К.": av1, "Mark D.": av2, "
 export const avatarFor = (name: string) => AVATARS[name];
 
 export function useSignedUrls(paths: string[]) {
-  const real = paths.filter((p) => !p.startsWith("seed:"));
+  const real = [...new Set(paths.filter((p) => !p.startsWith("seed:")))].sort();
   return useQuery({
     queryKey: ["signed", real],
     enabled: real.length > 0,
     staleTime: 50 * 60_000,
     queryFn: async () => {
-      const { data } = await supabase.storage.from("object-files").createSignedUrls(real, 3600);
+      const { data, error } = await supabase.storage.from("object-files").createSignedUrls(real, 3600);
+      if (error) throw error;
       const map: Record<string, string> = {};
       data?.forEach((d) => d.path && d.signedUrl && (map[d.path] = d.signedUrl));
       return map;

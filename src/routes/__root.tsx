@@ -9,6 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { createIsomorphicFn } from "@tanstack/react-start";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -60,7 +61,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+// Hydrate the async preview storage before entering child routes. The managed
+// authenticated layout still validates the user; server handlers enforce RLS.
+const restoreSession = createIsomorphicFn()
+  .server(() => {})
+  .client(async () => { await supabase.auth.getSession(); });
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: () => restoreSession(),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
