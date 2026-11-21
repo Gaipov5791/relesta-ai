@@ -83,3 +83,16 @@ export function useSignedUrls(paths: string[]) {
 export const postCountry = (p: PostRow) => p.objects?.country_code ?? null;
 export const passes = (filter: CountryFilter, cc: string | null | undefined) =>
   filter === "all" || !cc ? true : cc === filter;
+
+export function useIsTeamMember() {
+  return useQuery({
+    queryKey: ["team-member"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return false;
+      const { data, error } = await supabase.from("team_members").select("user_id").eq("user_id", u.user.id).maybeSingle();
+      if (error) throw error;
+      return Boolean(data);
+    },
+  });
+}

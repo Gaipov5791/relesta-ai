@@ -6,7 +6,7 @@ import { useI18n, type DictKey } from "@/lib/i18n";
 import { conversionPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { passes, postCountry, useBoard, useSignedUrls, type CountryFilter, type LeadRow, type ObjectRow, type PostRow, type PostType } from "@/components/pipeline/data";
+import { useIsTeamMember, passes, postCountry, useBoard, useSignedUrls, type CountryFilter, type LeadRow, type ObjectRow, type PostRow, type PostType } from "@/components/pipeline/data";
 import { GenerationColumn, LeadsColumn, NewObjectsColumn, ReviewColumn, ScheduleColumn } from "@/components/pipeline/columns";
 import { CreateObjectDialog, GenerateDialog, LeadDialog, ObjectDialog, PostDialog } from "@/components/pipeline/dialogs";
 import { SkeletonCards } from "@/components/pipeline/parts";
@@ -31,6 +31,7 @@ function Pipeline() {
   const { t, locale, setLocale } = useI18n();
   const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useBoard();
+  const member = useIsTeamMember();
   const [filter, setFilter] = useState<CountryFilter>("all");
   const [mobileCol, setMobileCol] = useState<ColKey>("cReview");
   const [createOpen, setCreateOpen] = useState(false);
@@ -121,7 +122,7 @@ function Pipeline() {
               </button>
             ))}
           </div>
-          <Button className="h-9 rounded-lg px-3 md:px-4" onClick={() => setCreateOpen(true)}>
+          <Button className="h-9 rounded-lg px-3 md:px-4" disabled={member.data === false} onClick={() => setCreateOpen(true)}>
             <span className="hidden sm:inline">{t("createObject")}</span>
             <span className="sm:hidden">+</span>
           </Button>
@@ -131,7 +132,13 @@ function Pipeline() {
         </div>
       </header>
 
-      {isError ? (
+      {member.data === false ? (
+        <div className="m-6 mx-auto max-w-md rounded-[10px] border bg-card p-6 text-center">
+          <h2 className="text-[15px] font-semibold">{t("noAccessTitle")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("noAccessBody")}</p>
+          <Button className="mt-4" variant="outline" onClick={() => member.refetch()}>{t("retry")}</Button>
+        </div>
+      ) : isError ? (
         <div className="m-6 rounded-[10px] border bg-card p-6 text-center">
           <p className="text-muted-foreground">{t("loadError")}</p>
           <Button className="mt-3" variant="outline" onClick={() => refetch()}>{t("retry")}</Button>

@@ -83,6 +83,8 @@ const dict = {
   consent: { ru: "Согласие на обработку", en: "Data consent" },
   received: { ru: "Получен", en: "Received" },
   signOut: { ru: "Выйти", en: "Sign out" },
+  noAccessTitle: { ru: "Аккаунт ждёт доступа", en: "Your account is waiting for access" },
+  noAccessBody: { ru: "Вы вошли, но ещё не добавлены в команду. Попросите администратора открыть вам доступ.", en: "You're signed in but not on the team yet. Ask an admin to give you access." },
   error: { ru: "Что-то пошло не так", en: "Something went wrong" },
 } as const;
 
