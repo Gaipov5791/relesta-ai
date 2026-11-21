@@ -41,12 +41,12 @@ function TeamPage() {
 
   const grantM = useMutation({
     mutationFn: (e: string) => grant({ data: { email: e } }),
-    onSuccess: (r) => { if (!r.ok) return toast.error(s.notFound); toast.success(s.granted); setEmail(""); refresh(); },
+    onSuccess: (r) => { if (!r.ok) { toast.error(s.notFound); return; } toast.success(s.granted); setEmail(""); refresh(); },
     onError: () => toast.error(s.error),
   });
   const revokeM = useMutation({
     mutationFn: (id: string) => revoke({ data: { userId: id } }),
-    onSuccess: (r) => { if (!r.ok) return toast.error(s.self); toast.success(s.revoked); refresh(); },
+    onSuccess: (r) => { if (!r.ok) { toast.error(s.self); return; } toast.success(s.revoked); refresh(); },
     onError: () => toast.error(s.error),
   });
 
@@ -110,7 +110,7 @@ function Section({ title, count, empty, children }: { title: string; count: numb
   );
 }
 
-function Row({ email, meta, tag, children }: { email: string; meta: string; tag?: string; children?: React.ReactNode }) {
+function Row({ email, meta, tag, children }: { email: string; meta: string; tag?: string | undefined; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 px-3 py-2.5">
       <div className="min-w-0 flex-1">
