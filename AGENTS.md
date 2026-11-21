@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Board data is read/written from the browser via the Cloud client under team-wide authenticated RLS; only AI generation and Telegram publishing run in server functions (`src/lib/posts.functions.ts`) — keeps secrets server-side with a simple client.
+- Lead attribution uses the deep link `t.me/<bot>?start=p{postNumber}_{locale}` (helpers in `src/lib/format.ts`); the bot webhook at `/api/public/telegram/webhook` creates leads from it.
