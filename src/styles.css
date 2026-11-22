@@ -1,12 +1,13 @@
 @import "tailwindcss" source(none);
-@source "../src";
 @import "tw-animate-css";
+@source "../src";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -40,40 +41,80 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.984 0.003 247.858);
-  --surface: oklch(1 0 0);
-  --foreground: oklch(0.208 0.042 265.755);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.208 0.042 265.755);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.208 0.042 265.755);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
+  --radius: 0.5rem;
+  --background: #f6f3ee;
+  --surface: #fffcf8;
+  --foreground: #1a1916;
+  --card: #fffcf8;
+  --card-foreground: #1a1916;
+  --popover: #fffcf8;
+  --popover-foreground: #1a1916;
+  --primary: #1e4f4a;
+  --primary-foreground: #fffcf8;
+  --secondary: #e7efee;
+  --secondary-foreground: #1e4f4a;
+  --muted: #ede9e2;
+  --muted-foreground: #5e5a53;
+  --accent: #e7efee;
+  --accent-foreground: #1e4f4a;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --ok: oklch(0.627 0.17 149.2);
-  --ok-soft: oklch(0.962 0.044 156.7);
-  --lead: oklch(0.546 0.215 262.9);
-  --lead-soft: oklch(0.951 0.026 236.8);
-  --wait: oklch(0.666 0.157 58.3);
-  --wait-soft: oklch(0.962 0.059 95.6);
+  --border: #e4dfd6;
+  --input: #e4dfd6;
+  --ring: #1e4f4a;
+  --ok: #35664f;
+  --ok-soft: #e6efe8;
+  --lead: #356f85;
+  --lead-soft: #e6eef1;
+  --wait: #a65a3a;
+  --wait-soft: #f3e6dd;
+}
+
+.dark {
+  --background: #121110;
+  --surface: #1c1b18;
+  --foreground: #f3efe8;
+  --card: #1c1b18;
+  --card-foreground: #f3efe8;
+  --popover: #1c1b18;
+  --popover-foreground: #f3efe8;
+  --primary: #7aa8a2;
+  --primary-foreground: #121110;
+  --muted: #2c2a26;
+  --muted-foreground: #a8a39a;
+  --border: #2c2a26;
+  --input: #2c2a26;
+  --ring: #7aa8a2;
+  --accent: #243b37;
+  --accent-foreground: #7aa8a2;
+  --secondary: #243b37;
+  --secondary-foreground: #f3efe8;
+}
+
+.workspace-gallery > section > div > div:last-child {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
+  * {
+    border-color: var(--color-border);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    letter-spacing: 0;
   }
 }

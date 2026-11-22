@@ -1,5 +1,6 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { WorkspaceShell } from "@/components/workspace-shell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -7,5 +8,5 @@ export const Route = createFileRoute("/_authenticated")({
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth", search: { next: location.href } });
   },
-  component: () => <Outlet />,
+  component: WorkspaceShell,
 });

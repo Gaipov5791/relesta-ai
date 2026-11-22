@@ -1,8 +1,9 @@
 # Step 1 — Relesta AI shell
-- [ ] Apply Horizon branding, design tokens and typography.
-- [ ] Add persistent collapsible sidebar and mobile drawer with bilingual routes.
-- [ ] Reuse current workflows on separate pages and add a data-backed overview.
-- [ ] Verify authenticated navigation, workflows and mobile layouts without changing data or auth.
+- [x] Apply Horizon branding, design tokens and typography.
+- [x] Add persistent collapsible sidebar and mobile drawer with bilingual routes.
+- [x] Reuse current workflows on separate pages and add a data-backed overview.
+- [x] Verify authenticated navigation, create form, language switch and restored session without changing data or auth; 20 tests passed.
+- [x] Check mobile drawer, scrolling and readable controls at 393×764, 744×1133, 810×551, 1133×744 and 1280×832; no horizontal page overflow.
 
 # Corrections
 - [x] Preserve sign-in across reloads and return visits; keep explicit sign-out secure.

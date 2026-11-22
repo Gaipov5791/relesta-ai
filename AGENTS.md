@@ -35,3 +35,4 @@ use the editor.
 - Await browser session restoration in the root beforeLoad without changing the managed authenticated gate; asynchronous preview storage must hydrate before child navigation.
 - Property and review galleries share PhotoGallery and use every linked object photo; no independent post-media state is needed.
 - Telegram publishes linked object photos through the tested sendPublication helper using multipart downloads; albums keep full text and tracking buttons in a following message because Telegram albums cannot carry inline keyboards.
+- Authenticated pages share WorkspaceShell and WorkspacePage with section-specific route leaves; reuse existing browser/RLS workflows without schema changes during the shell transition.
