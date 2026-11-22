@@ -113,51 +113,66 @@ export type Database = {
       }
       objects: {
         Row: {
+          city: string
+          completion: string
           country_code: string
           created_at: string
           currency: string
+          developer: string
           file_urls: string[]
           files_total: number
           files_uploaded: number
           id: string
+          installment: string
           location: string
           photo_urls: string[]
           price: number
           source_notes: string
           status: string
           title: string
+          video_urls: string[]
           yield_pct: number | null
         }
         Insert: {
+          city?: string
+          completion?: string
           country_code: string
           created_at?: string
           currency?: string
+          developer?: string
           file_urls?: string[]
           files_total?: number
           files_uploaded?: number
           id?: string
+          installment?: string
           location?: string
           photo_urls?: string[]
           price?: number
           source_notes?: string
           status?: string
           title: string
+          video_urls?: string[]
           yield_pct?: number | null
         }
         Update: {
+          city?: string
+          completion?: string
           country_code?: string
           created_at?: string
           currency?: string
+          developer?: string
           file_urls?: string[]
           files_total?: number
           files_uploaded?: number
           id?: string
+          installment?: string
           location?: string
           photo_urls?: string[]
           price?: number
           source_notes?: string
           status?: string
           title?: string
+          video_urls?: string[]
           yield_pct?: number | null
         }
         Relationships: []
@@ -310,6 +325,56 @@ export type Database = {
           version?: number
         }
         Relationships: []
+      }
+      units: {
+        Row: {
+          area_m2: number | null
+          created_at: string
+          currency: string
+          floor: number | null
+          id: string
+          kind: string
+          number: string
+          object_id: string
+          price: number
+          status: string
+          view: string
+        }
+        Insert: {
+          area_m2?: number | null
+          created_at?: string
+          currency?: string
+          floor?: number | null
+          id?: string
+          kind?: string
+          number?: string
+          object_id: string
+          price?: number
+          status?: string
+          view?: string
+        }
+        Update: {
+          area_m2?: number | null
+          created_at?: string
+          currency?: string
+          floor?: number | null
+          id?: string
+          kind?: string
+          number?: string
+          object_id?: string
+          price?: number
+          status?: string
+          view?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "units_object_id_fkey"
+            columns: ["object_id"]
+            isOneToOne: false
+            referencedRelation: "objects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

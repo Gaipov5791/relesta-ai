@@ -105,6 +105,7 @@ export function CreateObjectDialog({ open, onOpenChange }: { open: boolean; onOp
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="GE">🇬🇪 {t("georgia")}</SelectItem>
+                  <SelectItem value="TZ">🇹🇿 {t("zanzibar")}</SelectItem>
                   <SelectItem value="TH">🇹🇭 {t("thailand")}</SelectItem>
                 </SelectContent>
               </Select>

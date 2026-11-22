@@ -24,6 +24,7 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as AuthenticatedPropertiesIdRouteImport } from './routes/_authenticated/properties_.$id'
 import { Route as ApiPublicJobsPublishDueRouteImport } from './routes/api/public/jobs/publish-due'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
@@ -101,6 +102,12 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPropertiesIdRoute =
+  AuthenticatedPropertiesIdRouteImport.update({
+    id: '/properties_/$id',
+    path: '/properties/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicJobsPublishDueRoute = ApiPublicJobsPublishDueRouteImport.update({
   id: '/api/public/jobs/publish-due',
   path: '/api/public/jobs/publish-due',
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/properties/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -146,6 +154,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/properties/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -166,6 +175,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/_authenticated/properties_/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/studio'
     | '/team'
+    | '/properties/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/studio'
     | '/team'
+    | '/properties/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
   id:
@@ -223,6 +235,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/studio'
     | '/_authenticated/team'
+    | '/_authenticated/properties_/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/properties_/$id': {
+      id: '/_authenticated/properties_/$id'
+      path: '/properties/$id'
+      fullPath: '/properties/$id'
+      preLoaderRoute: typeof AuthenticatedPropertiesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/jobs/publish-due': {
       id: '/api/public/jobs/publish-due'
       path: '/api/public/jobs/publish-due'
@@ -372,6 +392,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedPropertiesIdRoute: typeof AuthenticatedPropertiesIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -387,6 +408,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedPropertiesIdRoute: AuthenticatedPropertiesIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

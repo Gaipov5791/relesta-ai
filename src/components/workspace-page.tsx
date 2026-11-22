@@ -35,6 +35,7 @@ import {
   PostDialog,
 } from "@/components/pipeline/dialogs";
 import { SkeletonCards } from "@/components/pipeline/parts";
+import { ProjectCatalog, MediaLibrary } from "@/components/projects";
 
 type ColKey = "cNew" | "cGen" | "cReview" | "cSched" | "cLeads";
 
@@ -178,7 +179,7 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
         </Button>
         {!["dashboard", "analytics", "channels", "settings"].includes(section) && (
           <div className="col-span-2 mt-2 flex flex-wrap gap-1">
-            {(["all", "GE", "TH"] as CountryFilter[]).map((f) => (
+            {(["all", "GE", "TZ"] as CountryFilter[]).map((f) => (
               <Button
                 key={f}
                 size="sm"
@@ -186,7 +187,7 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
                 onClick={() => setFilter(f)}
                 className={cn("text-xs", filter === f && "bg-accent text-primary")}
               >
-                {t(f === "all" ? "all" : f === "GE" ? "georgia" : "thailand")}
+                {t(f === "all" ? "all" : f === "GE" ? "georgia" : f === "TZ" ? "zanzibar" : "thailand")}
               </Button>
             ))}
           </div>
@@ -367,7 +368,11 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
                     </section>
                   </div>
                 )}
-                {["pipeline", "properties", "studio", "review", "calendar", "leads"].includes(
+                {section === "properties" && data && (
+                  <ProjectCatalog objects={data.objects.filter((o) => o.status !== "archived" && passes(filter, o.country_code))} signed={signed} />
+                )}
+                {section === "media" && data && <MediaLibrary objects={data.objects.filter((o) => passes(filter, o.country_code))} />}
+                {["pipeline", "studio", "review", "calendar", "leads"].includes(
                   section,
                 ) && (
                   <div
@@ -408,7 +413,7 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
                       ))}
                   </div>
                 )}
-                {section === "media" && (
+                {false && (
                   <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                     {data?.objects
                       .filter((o) => o.photo_urls.length)

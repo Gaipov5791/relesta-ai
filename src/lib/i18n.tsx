@@ -7,6 +7,7 @@ const dict = {
   all: { ru: "Все", en: "All" },
   georgia: { ru: "Грузия", en: "Georgia" },
   thailand: { ru: "Таиланд", en: "Thailand" },
+  zanzibar: { ru: "Занзибар", en: "Zanzibar" },
   createObject: { ru: "+ Создать объект", en: "+ New property" },
   kGenerated: { ru: "Сгенерировано", en: "Generated" },
   kReview: { ru: "На апруве в TG", en: "Awaiting TG approval" },

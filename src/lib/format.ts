@@ -10,7 +10,7 @@ export function formatPrice(price: number, currency: string, locale: "ru" | "en"
   return `${sym}${Math.round(price).toLocaleString("ru-RU").replace(/,/g, " ")}`;
 }
 
-export const flag = (cc: string) => (cc === "GE" ? "🇬🇪" : cc === "TH" ? "🇹🇭" : "🏳️");
+export const flag = (cc: string) => (cc === "GE" ? "🇬🇪" : cc === "TH" ? "🇹🇭" : cc === "TZ" ? "🇹🇿" : "🏳️");
 
 export function formatElapsed(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));

@@ -23,7 +23,7 @@ export type LeadRow = T["leads"]["Row"] & {
   objects: { country_code: string; title: string } | null;
 };
 export type PostType = "tips" | "market" | "listing";
-export type CountryFilter = "all" | "GE" | "TH";
+export type CountryFilter = "all" | "GE" | "TZ" | "TH";
 
 export const boardQuery = queryOptions({
   queryKey: ["board"],
