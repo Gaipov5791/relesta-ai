@@ -381,7 +381,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_bilingual_post: {
+        Args: {
+          _channel_id: string
+          _content: Json
+          _object_id: string
+          _type: string
+        }
+        Returns: Json
+      }
+      create_content_post: { Args: { _input: Json }; Returns: Json }
+      edit_content_post: { Args: { _input: Json }; Returns: undefined }
       is_team_member: { Args: { _user_id: string }; Returns: boolean }
+      save_publication: {
+        Args: {
+          _action: string
+          _channel_id: string
+          _content: Json
+          _disclaimer: string
+          _post_id: string
+          _scheduled_at: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

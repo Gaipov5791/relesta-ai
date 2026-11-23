@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n, type DictKey } from "@/lib/i18n";
-import { deepLink, flag, formatPrice } from "@/lib/format";
-import { generatePosts, publishNow } from "@/lib/posts.functions";
+import { flag, formatPrice } from "@/lib/format";
+import { generatePosts } from "@/lib/posts.functions";
 import { Chip } from "./parts";
 import { photoUrl, type Channel, type LeadRow, type ObjectRow, type PostRow, type PostType } from "./data";
 import { PhotoGallery } from "./photo-gallery";
+import { PostEditor } from "@/components/content/post-editor";
 
 const refresh = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ["board"] });
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -295,169 +295,14 @@ export function GenerateDialog({
 }
 
 /* ---------- Post review / edit ---------- */
-function nextFreeSlot(posts: PostRow[], channelId: string | null) {
-  const taken = new Set(posts.filter((p) => p.channel_id === channelId && p.scheduled_at).map((p) => new Date(p.scheduled_at!).getTime()));
-  const base = new Date();
-  for (let d = 0; d < 14; d++) {
-    for (const h of [12, 14, 16, 18, 20]) {
-      const s = new Date(base);
-      s.setDate(base.getDate() + d);
-      s.setHours(h, 0, 0, 0);
-      if (s.getTime() > Date.now() + 10 * 60_000 && !taken.has(s.getTime())) return s;
-    }
-  }
-  return new Date(Date.now() + 3600_000);
-}
-const toLocalInput = (d: Date) => {
-  const off = d.getTimezoneOffset() * 60_000;
-  return new Date(d.getTime() - off).toISOString().slice(0, 16);
-};
-
 export function PostDialog({ post, posts, channels, signed, onClose }: { post: PostRow | null; posts: PostRow[]; channels: Channel[]; signed: Record<string, string>; onClose: () => void }) {
-  const { t } = useI18n();
-  const qc = useQueryClient();
-  const publish = useServerFn(publishNow);
-  const [drafts, setDrafts] = useState<Record<string, { title: string; body: string }>>({});
-  const [disclaimer, setDisclaimer] = useState("");
-  const [channelId, setChannelId] = useState<string>("");
-  const [slot, setSlot] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!post) return;
-    const d: Record<string, { title: string; body: string }> = {};
-    for (const l of ["ru", "en"]) {
-      const tr = post.post_translations.find((x) => x.locale === l);
-      d[l] = { title: tr?.title ?? "", body: tr?.body ?? "" };
-    }
-    setDrafts(d);
-    setDisclaimer(post.disclaimer);
-    setChannelId(post.channel_id ?? channels[0]?.id ?? "");
-    setSlot(toLocalInput(post.scheduled_at ? new Date(post.scheduled_at) : nextFreeSlot(posts, post.channel_id)));
-  }, [post, channels, posts]);
-
   if (!post) return null;
-  const isReview = post.status === "review";
-  const isScheduled = post.status === "scheduled";
-  const isPublished = post.status === "published";
-
-  const changed = () =>
-    disclaimer !== post.disclaimer ||
-    Object.entries(drafts).some(([l, d]) => {
-      const tr = post.post_translations.find((x) => x.locale === l);
-      return (tr?.title ?? "") !== d.title || (tr?.body ?? "") !== d.body;
-    });
-
-  const saveTexts = async () => {
-    if (!changed()) return;
-    for (const [l, d] of Object.entries(drafts)) {
-      if (!d.body.trim() && !post.post_translations.find((x) => x.locale === l)) continue;
-      const { error } = await supabase.from("post_translations").upsert({ post_id: post.id, locale: l, title: d.title, body: d.body }, { onConflict: "post_id,locale" });
-      if (error) throw error;
-    }
-    const { error } = await supabase.from("posts").update({ disclaimer, edit_count: post.edit_count + 1 }).eq("id", post.id);
-    if (error) throw error;
-  };
-
-  const act = async (name: string, fn: () => Promise<void>) => {
-    setBusy(name);
-    try {
-      await fn();
-      await refresh(qc);
-      onClose();
-    } catch (e) {
-      toast.error(`${t("error")}: ${errMsg(e)}`);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const approve = () =>
-    act("approve", async () => {
-      await saveTexts();
-      const { data: { user } } = await supabase.auth.getUser();
-      await supabase.from("post_translations").update({ review_status: "approved", reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() }).eq("post_id", post.id);
-      const { error } = await supabase.from("posts").update({ status: "scheduled", channel_id: channelId, scheduled_at: new Date(slot).toISOString() }).eq("id", post.id);
-      if (error) throw error;
-    });
-
-  const doPublish = () =>
-    act("publish", async () => {
-      await saveTexts();
-      const r = await publish({ data: { postId: post.id } });
-      if (!r.ok) throw new Error(r.reason === "not_connected" ? "Telegram ещё не подключён / Telegram is not connected yet" : r.message || "publish failed");
-    });
-
-  const link = deepLink(post.number, channels.find((c) => c.id === channelId)?.locale ?? "ru");
-
-  return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[88dvh] max-w-xl touch-pan-y overflow-y-auto overscroll-contain">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-mono text-[14px]">
-            #P-{post.number}
-            <Chip tone={isReview ? "wait" : isPublished ? "ok" : "lead"}>{post.status}</Chip>
-            <span className="font-sans text-[12px] font-normal text-muted-foreground">{t(post.type as DictKey)} · {post.edit_count} {t("edits")}</span>
-          </DialogTitle>
-        </DialogHeader>
-        <PhotoGallery key={post.id} paths={post.objects?.photo_urls ?? []} signed={signed} title={post.objects?.title ?? `#P-${post.number}`} />
-        <Tabs defaultValue={post.post_translations.some((x) => x.locale === "ru") ? "ru" : "en"}>
-          <TabsList className="font-mono">
-            <TabsTrigger value="ru">RU</TabsTrigger>
-            <TabsTrigger value="en">EN</TabsTrigger>
-          </TabsList>
-          {(["ru", "en"] as const).map((l) => (
-            <TabsContent key={l} value={l} className="grid gap-3">
-              <Field label={t("headline")}>
-                <Input disabled={isPublished} value={drafts[l]?.title ?? ""} onChange={(e) => setDrafts({ ...drafts, [l]: { ...drafts[l]!, title: e.target.value } })} />
-              </Field>
-              <Field label={t("body")}>
-                <Textarea disabled={isPublished} rows={8} value={drafts[l]?.body ?? ""} onChange={(e) => setDrafts({ ...drafts, [l]: { ...drafts[l]!, body: e.target.value } })} />
-              </Field>
-            </TabsContent>
-          ))}
-        </Tabs>
-        <Field label={t("disclaimer")}>
-          <Textarea disabled={isPublished} rows={2} value={disclaimer} onChange={(e) => setDisclaimer(e.target.value)} />
-        </Field>
-        {!isPublished && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("channel")}>
-              <Select value={channelId} onValueChange={(v) => { setChannelId(v); setSlot(toLocalInput(nextFreeSlot(posts, v))); }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {channels.map((c) => <SelectItem key={c.id} value={c.id}>{c.name} · {c.locale.toUpperCase()}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label={t("slot")}>
-              <Input type="datetime-local" value={slot} onChange={(e) => setSlot(e.target.value)} />
-            </Field>
-          </div>
-        )}
-        <div className="rounded-lg bg-muted px-3 py-2">
-          <div className="text-[11px] text-muted-foreground">{t("deepLink")}</div>
-          <div className="break-all font-mono text-[11.5px]">{link}</div>
-        </div>
-        <DialogFooter className="flex-wrap gap-2">
-          {isReview && (
-            <>
-              <Button variant="outline" disabled={!!busy} onClick={() => act("reject", async () => { const { error } = await supabase.from("posts").update({ status: "rejected" }).eq("id", post.id); if (error) throw error; })}>{t("reject")}</Button>
-              <Button variant="outline" disabled={!!busy} onClick={() => act("save", async () => { await saveTexts(); toast.success(t("saved")); })}>{t("save")}</Button>
-              <Button disabled={!!busy || !slot || !channelId} onClick={approve}>{busy === "approve" && <Loader2 className="animate-spin" />}{t("approve")}</Button>
-            </>
-          )}
-          {isScheduled && (
-            <>
-              <Button variant="outline" disabled={!!busy} onClick={() => act("back", async () => { const { error } = await supabase.from("posts").update({ status: "review", scheduled_at: null, review_started_at: new Date().toISOString() }).eq("id", post.id); if (error) throw error; })}>{t("unschedule")}</Button>
-              <Button variant="outline" disabled={!!busy} onClick={() => act("save", async () => { await saveTexts(); const { error } = await supabase.from("posts").update({ channel_id: channelId, scheduled_at: new Date(slot).toISOString() }).eq("id", post.id); if (error) throw error; })}>{t("save")}</Button>
-              <Button disabled={!!busy} onClick={doPublish}>{busy === "publish" && <Loader2 className="animate-spin" />}{t("publishNow")}</Button>
-            </>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+  return <Dialog open onOpenChange={(v) => !v && onClose()}>
+    <DialogContent className="max-h-[88dvh] touch-pan-y overflow-y-auto overscroll-contain sm:max-w-6xl">
+      <DialogHeader><DialogTitle className="sr-only">#P-{post.number}</DialogTitle></DialogHeader>
+      <PostEditor key={`${post.id}:${post.edit_count}:${post.status}:${post.scheduled_at}`} post={post} posts={posts} channels={channels} signed={signed} onDone={onClose} />
+    </DialogContent>
+  </Dialog>;
 }
 
 /* ---------- Lead detail ---------- */

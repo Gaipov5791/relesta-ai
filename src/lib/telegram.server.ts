@@ -6,6 +6,7 @@ import { getRequestUrl } from "@tanstack/react-start/server";
 import batumiImg from "@/assets/obj-batumi.jpg";
 import phuketImg from "@/assets/obj-phuket.jpg";
 import { isAssetPath } from "./media";
+import { publishable } from "./content";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
 
@@ -47,8 +48,9 @@ export async function publishPost(db: SupabaseClient<Database>, postId: string) 
   if (!channel?.external_id) throw new Error("Channel has no Telegram id");
   const locale = (channel.locale === "en" ? "en" : "ru") as "ru" | "en";
   const tr =
-    post.post_translations.find((t) => t.locale === locale) ?? post.post_translations[0];
+    post.post_translations.find((t) => t.locale === locale);
   if (!tr) throw new Error("Post has no text");
+  if (!publishable(post.status, tr.review_status)) throw new Error("Публикация требует согласования / Human approval is required");
   const text = `<b>${esc(tr.title)}</b>\n\n${esc(tr.body)}\n\n<i>${esc(post.disclaimer)}</i>`;
   const photos: Blob[] = [];
   for (const path of post.objects?.photo_urls ?? []) {

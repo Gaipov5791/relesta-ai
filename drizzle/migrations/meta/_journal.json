@@ -36,6 +36,20 @@
       "when": 1795345997571,
       "tag": "0004_projects_units_media",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795433302340,
+      "tag": "0005_content_publication_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795433366213,
+      "tag": "0006_content_json_requests",
+      "breakpoints": true
     }
   ]
 }

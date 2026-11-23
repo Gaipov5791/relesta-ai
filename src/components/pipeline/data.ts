@@ -23,7 +23,7 @@ export type LeadRow = T["leads"]["Row"] & {
   channels: { name: string } | null;
   objects: { country_code: string; title: string } | null;
 };
-export type PostType = "tips" | "market" | "listing";
+export type PostType = import("@/lib/content").ContentFormat | "tips" | "market" | "listing";
 export type CountryFilter = "all" | "GE" | "TZ" | "TH";
 
 export const boardQuery = queryOptions({

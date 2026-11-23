@@ -18,3 +18,9 @@
 - [x] Complete document access and video playback/formats; 24 tests passed and signed-in catalog, source PDF, video playback, facts save/readback and five desktop/mobile sizes checked.
 - [x] Link apartment4–9.jpeg and video1–7.mp4 to Ambassadori Island Batumi; authenticated project/media readback verified.
 - [x] Link zanzybar.mp4 to AURA PARK; authenticated project playback and media-library readback verified.
+
+# Step 3 — Content studio
+- [x] Build four bilingual post formats with project/channel selection and source-aware generation; existing AI model preserved.
+- [x] Add RU/EN editing, Telegram preview and persisted approval queue; both translations saved atomically under team access.
+- [x] Add publication calendar, channel filters, approval, rescheduling and return-to-review; keep calendar state when closing the editor.
+- [x] Verify actual RU/EN generation, save/readback, approval/calendar/reschedule/return flow, English UI and mobile scrolling; 28 tests passed and 393×764, 744×1133, 1133×744, 1280×832 and 819×551 checked.
