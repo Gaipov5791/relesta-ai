@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Upload, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PhotoGallery } from "@/components/pipeline/photo-gallery";
-import { useBoard, useSignedUrls } from "@/components/pipeline/data";
+import { useBoard, useSignedUrls, photoUrl } from "@/components/pipeline/data";
+import { resourceName } from "@/components/media-library";
+import { sourceNotes } from "@/lib/media";
 import { flag, formatPrice } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/properties_/$id")({
   component: ProjectPage,
 });
 
-const STATUS = { free: ["Свободен", "Available"], reserved: ["Бронь", "Reserved"], sold: ["Продан", "Sold"] } as const;
+const STATUS = { free: ["Свободен", "Available"], reserved: ["Бронь", "Reserved"], sold: ["Продан", "Sold"], unconfirmed: ["Не подтверждён", "Unconfirmed"] } as const;
 type UnitStatus = keyof typeof STATUS;
 type Facts = { developer: string; city: string; completion: string; installment: string };
 
@@ -44,10 +46,12 @@ function ProjectPage() {
       return data;
     },
   });
-  const signed = useSignedUrls([...(obj?.photo_urls ?? []), ...(obj?.video_urls ?? [])]);
+  const signed = useSignedUrls([...(obj?.photo_urls ?? []), ...(obj?.video_urls ?? []), ...(obj?.file_urls ?? [])]);
   const [edit, setEdit] = useState<Facts | null>(null);
   const [u, setU] = useState({ number: "", floor: "", kind: "1BR", area_m2: "", price: "", view: "" });
   const [busy, setBusy] = useState(false);
+  const [unitSearch, setUnitSearch] = useState("");
+  const [unitFilter, setUnitFilter] = useState("all");
 
   if (isLoading) return <div className="p-8 text-muted-foreground">…</div>;
   if (!obj) return <div className="p-8">{ru ? "Проект не найден." : "Project not found."} <Link to="/properties" className="text-primary">←</Link></div>;
@@ -78,15 +82,27 @@ function ProjectPage() {
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy(true);
-    const photos = [...obj.photo_urls], videos = [...obj.video_urls];
-    for (const file of Array.from(files)) {
-      const path = `${obj.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-      const { error } = await supabase.storage.from("object-files").upload(path, file);
-      if (error) { toast.error(error.message); continue; }
-      (file.type.startsWith("video/") ? videos : photos).push(path);
+    try {
+      const { data: current, error: readError } = await supabase.from("objects").select("*").eq("id", obj.id).single();
+      if (readError || !current) throw readError ?? new Error(ru ? "Проект не найден" : "Project not found");
+      const photos = [...current.photo_urls], videos = [...current.video_urls], documents = [...current.file_urls];
+      let added = 0;
+      for (const file of Array.from(files)) {
+        const path = `${obj.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\p{L}-]/gu, "_")}`;
+        const { error } = await supabase.storage.from("object-files").upload(path, file);
+        if (error) { toast.error(`${file.name}: ${error.message}`); continue; }
+        (file.type.startsWith("video/") ? videos : file.type.startsWith("image/") ? photos : documents).push(path);
+        added++;
+      }
+      const { error } = await supabase.from("objects").update({ photo_urls: photos, video_urls: videos, file_urls: documents, files_uploaded: current.files_uploaded + added, files_total: Math.max(current.files_total, current.files_uploaded + added) }).eq("id", obj.id);
+      if (error) throw error;
+      refresh();
+      if (added) toast.success(ru ? `Загружено файлов: ${added}` : `Files uploaded: ${added}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : ru ? "Не удалось сохранить файлы" : "Could not save files");
+    } finally {
+      setBusy(false);
     }
-    await supabase.from("objects").update({ photo_urls: photos, video_urls: videos }).eq("id", obj.id);
-    setBusy(false); refresh();
   };
 
   return (
@@ -102,21 +118,20 @@ function ProjectPage() {
           <PhotoGallery key={obj.photo_urls.length} paths={obj.photo_urls} signed={signed} title={obj.title} />
           {obj.video_urls.length > 0 && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {obj.video_urls.map((v) => signed[v] && <video key={v} src={signed[v]} controls className="w-full rounded-xl bg-muted" />)}
+              {obj.video_urls.map((v) => photoUrl(v, signed) && <video key={v} src={photoUrl(v, signed)} controls playsInline preload="metadata" className="max-h-[480px] w-full rounded-xl bg-muted" />)}
             </div>
           )}
-          <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs">
-            <Upload className="size-4" />
-            {busy ? (ru ? "Загрузка…" : "Uploading…") : ru ? "Добавить фото / видео" : "Add photos / videos"}
-            <input type="file" multiple accept="image/*,video/*" className="hidden" disabled={busy} onChange={(e) => upload(e.target.files)} />
-          </label>
+          <Button asChild variant="outline" className="mt-4"><label className={busy ? "pointer-events-none opacity-50" : "cursor-pointer"}>
+            <Upload />{busy ? (ru ? "Загрузка…" : "Uploading…") : ru ? "Добавить файлы" : "Add files"}
+            <input type="file" multiple accept="image/*,video/*,.pdf,.xlsx,.xls,.doc,.docx" className="hidden" disabled={busy} onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
+          </label></Button>
         </section>
 
         <section>
           <h2 className="mb-3 font-display text-2xl">{ru ? "Ключевые факты" : "Key facts"}</h2>
           <dl className="divide-y border-y">
             <div className="flex justify-between py-3"><dt className="text-muted-foreground">{ru ? "Цена от" : "Price from"}</dt><dd className="font-mono">{formatPrice(Number(obj.price), obj.currency, locale)}</dd></div>
-            <div className="flex justify-between py-3"><dt className="text-muted-foreground">ROI</dt><dd className="font-mono text-primary">{obj.yield_pct ?? "—"}%</dd></div>
+            <div className="flex justify-between py-3"><dt className="text-muted-foreground">ROI</dt><dd className="font-mono text-primary">{obj.yield_pct == null ? "—" : `${obj.yield_pct}%`}</dd></div>
             {(["developer", "city", "completion", "installment"] as const).map((k) => (
               <div key={k} className="grid gap-1 py-3">
                 <dt className="text-muted-foreground">{{ developer: ru ? "Девелопер" : "Developer", city: ru ? "Город" : "City", completion: ru ? "Срок сдачи" : "Completion", installment: ru ? "Рассрочка" : "Installment" }[k]}</dt>
@@ -128,18 +143,29 @@ function ProjectPage() {
         </section>
       </div>
 
+      {(obj.file_urls.length > 0 || obj.source_notes) && <section className="mt-8 border-y py-5">
+        <h2 className="font-display text-2xl">{ru ? "Исходные материалы" : "Source materials"}</h2>
+        {obj.source_notes && <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{sourceNotes(obj.source_notes, locale)}</p>}
+        <div className="mt-4 flex flex-wrap gap-2">{obj.file_urls.map((p) => {
+          const src = photoUrl(p, signed);
+          return src ? <Button key={p} variant="outline" asChild className="h-auto max-w-full justify-start whitespace-normal py-2 text-left text-xs"><a href={src} target="_blank" rel="noreferrer"><FileText className="shrink-0" /><span className="break-words">{resourceName(p)}</span></a></Button> : <span key={p} className="text-xs text-muted-foreground">{resourceName(p)} · …</span>;
+        })}</div>
+      </section>}
+
       <section className="mt-10">
         <h2 className="mb-3 font-display text-2xl">{ru ? "Юниты" : "Units"} <span className="font-mono text-sm text-muted-foreground">{units.data?.length ?? 0}</span></h2>
+        <div className="mb-4 flex flex-wrap gap-3"><Input className="max-w-xs" aria-label={ru ? "Поиск юнитов" : "Search units"} placeholder={ru ? "Номер или тип юнита" : "Unit number or type"} value={unitSearch} onChange={(e) => setUnitSearch(e.target.value)} /><select aria-label={ru ? "Фильтр статусов" : "Filter statuses"} className="h-9 rounded-md border bg-background px-2" value={unitFilter} onChange={(e) => setUnitFilter(e.target.value)}><option value="all">{ru ? "Все статусы" : "All statuses"}</option>{(Object.keys(STATUS) as UnitStatus[]).map((s) => <option key={s} value={s}>{STATUS[s][ru ? 0 : 1]}</option>)}</select></div>
+        {units.isError && <Button variant="outline" onClick={() => units.refetch()}>{ru ? "Повторить загрузку юнитов" : "Retry loading units"}</Button>}
         <div className="overflow-x-auto border-y">
           <table className="w-full min-w-[640px] text-left">
             <thead className="text-[11px] text-muted-foreground">
               <tr>{(ru ? ["№", "Этаж", "Тип", "м²", "Цена", "Вид", "Статус", ""] : ["#", "Floor", "Type", "m²", "Price", "View", "Status", ""]).map((h, i) => <th key={i} className="py-2 pr-3 font-normal">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y">
-              {units.data?.map((x) => (
+              {units.data?.filter((x) => (unitFilter === "all" || x.status === unitFilter) && `${x.number} ${x.kind}`.toLowerCase().includes(unitSearch.toLowerCase())).map((x) => (
                 <tr key={x.id}>
                   <td className="py-2 pr-3 font-mono">{x.number}</td><td className="pr-3">{x.floor ?? "—"}</td><td className="pr-3">{x.kind}</td>
-                  <td className="pr-3">{x.area_m2 ?? "—"}</td><td className="pr-3 font-mono">{formatPrice(Number(x.price), x.currency, locale)}</td><td className="pr-3">{x.view}</td>
+                  <td className="pr-3">{x.area_m2 ?? "—"}</td><td className="pr-3 font-mono">{Number(x.price) > 0 ? formatPrice(Number(x.price), x.currency, locale) : "—"}</td><td className="pr-3">{x.view}</td>
                   <td className="pr-3">
                     <select aria-label="status" value={x.status} onChange={(e) => setStatus(x.id, e.target.value as UnitStatus)} className="rounded border bg-background px-1 py-1">
                       {(Object.keys(STATUS) as UnitStatus[]).map((s) => <option key={s} value={s}>{STATUS[s][ru ? 0 : 1]}</option>)}

@@ -36,3 +36,5 @@ use the editor.
 - Property and review galleries share PhotoGallery and use every linked object photo; no independent post-media state is needed.
 - Telegram publishes linked object photos through the tested sendPublication helper using multipart downloads; albums keep full text and tracking buttons in a following message because Telegram albums cannot carry inline keyboards.
 - Authenticated pages share WorkspaceShell and WorkspacePage with section-specific route leaves; reuse existing browser/RLS workflows without schema changes during the shell transition.
+- Imported developer resources use CDN asset pointers alongside existing private storage paths; resolve only the app's asset prefix server-side to avoid arbitrary remote downloads.
+- Import source inventories retain unassigned regional media until a team member links them to a project; prices and availability must retain source dates and never be inferred from promotional ranges.

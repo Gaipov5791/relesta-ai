@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Film, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { PhotoGallery } from "@/components/pipeline/photo-gallery";
-import { photoUrl, useSignedUrls, type ObjectRow } from "@/components/pipeline/data";
+import { type ObjectRow } from "@/components/pipeline/data";
+export { MediaLibrary } from "@/components/media-library";
 import { flag, formatPrice } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -44,47 +45,3 @@ export function ProjectCatalog({ objects, signed }: { objects: ObjectRow[]; sign
   );
 }
 
-export function MediaLibrary({ objects }: { objects: ObjectRow[] }) {
-  const { locale } = useI18n();
-  const ru = locale === "ru";
-  const [kind, setKind] = useState<"photo" | "video">("photo");
-  const items = objects.flatMap((o) =>
-    (kind === "photo" ? o.photo_urls : o.video_urls).map((p) => ({ p, o })),
-  );
-  const signed = useSignedUrls(items.map((i) => i.p));
-  return (
-    <div>
-      <div className="mb-5 flex gap-1">
-        {(["photo", "video"] as const).map((k) => (
-          <button key={k} onClick={() => setKind(k)} className={`rounded-md px-3 py-1.5 text-xs ${kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-            {k === "photo" ? (ru ? "Фото" : "Photos") : (ru ? "Видео" : "Videos")} ·{" "}
-            {objects.reduce((n, o) => n + (k === "photo" ? o.photo_urls : o.video_urls).length, 0)}
-          </button>
-        ))}
-      </div>
-      {items.length === 0 && (
-        <p className="text-muted-foreground">
-          {ru ? "Пока пусто. Загрузите файлы на странице проекта." : "Nothing yet. Upload files on a project page."}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        {items.map(({ p, o }) => {
-          const src = photoUrl(p, signed);
-          return (
-            <Link key={p} to="/properties/$id" params={{ id: o.id }} className="min-w-0">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-muted">
-                {src && (kind === "photo" ? (
-                  <img src={src} alt={o.title} className="size-full object-cover" loading="lazy" />
-                ) : (
-                  <video src={src} className="size-full object-cover" muted preload="metadata" />
-                ))}
-                {!src && kind === "video" && <Film className="m-auto mt-10 size-6 text-muted-foreground" />}
-              </div>
-              <p className="mt-1.5 truncate text-xs text-muted-foreground">{flag(o.country_code)} {o.title}</p>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

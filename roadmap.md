@@ -14,4 +14,6 @@
 - [ ] Verify actual Telegram delivery — blocked until Telegram connection is available; no external channel messages sent during testing.
 # Step 2 — Catalog and media
 - [x] Project fields, units table, Georgia/Zanzibar filter, catalog with search, project page with units and photo/video upload, media library.
-- [ ] Load user's Georgia/Zanzibar photos, videos and prices — waiting for files.
+- [x] Import six verified projects, all 33 archive files, extracted project images and 868 priced/statused units; preserve originals and flag unconfirmed availability.
+- [x] Complete document access and video playback/formats; 24 tests passed and signed-in catalog, source PDF, video playback, facts save/readback and five desktop/mobile sizes checked.
+- [ ] Assign ambiguous regional photos/videos to their projects — waiting for the user's project mapping; all files are available as unassigned in Media library.

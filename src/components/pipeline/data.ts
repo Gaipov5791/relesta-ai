@@ -6,6 +6,7 @@ import phuketImg from "@/assets/obj-phuket.jpg";
 import av1 from "@/assets/avatar-1.jpg";
 import av2 from "@/assets/avatar-2.jpg";
 import av3 from "@/assets/avatar-3.jpg";
+import { isAssetPath, storagePaths } from "@/lib/media";
 
 type T = Database["public"]["Tables"];
 export type ObjectRow = T["objects"]["Row"];
@@ -59,14 +60,14 @@ export const useBoard = () => useQuery(boardQuery);
 const SEED: Record<string, string> = { "seed:batumi": batumiImg, "seed:phuket": phuketImg };
 export function photoUrl(path: string | undefined, signed: Record<string, string>) {
   if (!path) return undefined;
-  return SEED[path] ?? signed[path];
+  return SEED[path] ?? (isAssetPath(path) ? path : signed[path]);
 }
 
 const AVATARS: Record<string, string> = { "Анна К.": av1, "Mark D.": av2, "Ирина С.": av3 };
 export const avatarFor = (name: string) => AVATARS[name];
 
 export function useSignedUrls(paths: string[]) {
-  const real = [...new Set(paths.filter((p) => !p.startsWith("seed:")))].sort();
+  const real = storagePaths(paths);
   return useQuery({
     queryKey: ["signed", real],
     enabled: real.length > 0,

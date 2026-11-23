@@ -5,6 +5,7 @@ import { sendPublication } from "./telegram-media";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import batumiImg from "@/assets/obj-batumi.jpg";
 import phuketImg from "@/assets/obj-phuket.jpg";
+import { isAssetPath } from "./media";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
 
@@ -52,8 +53,8 @@ export async function publishPost(db: SupabaseClient<Database>, postId: string) 
   const photos: Blob[] = [];
   for (const path of post.objects?.photo_urls ?? []) {
     const seed = path === "seed:batumi" ? batumiImg : path === "seed:phuket" ? phuketImg : null;
-    if (seed) {
-      const response = await fetch(new URL(seed, getRequestUrl()));
+    if (seed || isAssetPath(path)) {
+      const response = await fetch(new URL(seed ?? path, getRequestUrl()));
       if (!response.ok) throw new Error("Property photo download failed");
       photos.push(await response.blob());
     } else {

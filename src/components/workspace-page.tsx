@@ -371,7 +371,7 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
                 {section === "properties" && data && (
                   <ProjectCatalog objects={data.objects.filter((o) => o.status !== "archived" && passes(filter, o.country_code))} signed={signed} />
                 )}
-                {section === "media" && data && <MediaLibrary objects={data.objects.filter((o) => passes(filter, o.country_code))} />}
+                {section === "media" && data && <MediaLibrary country={filter} objects={data.objects.filter((o) => passes(filter, o.country_code))} />}
                 {["pipeline", "studio", "review", "calendar", "leads"].includes(
                   section,
                 ) && (
