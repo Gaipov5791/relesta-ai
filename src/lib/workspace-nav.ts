@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   CalendarDays,
   UsersRound,
+  Megaphone,
   ChartNoAxesCombined,
   Send,
   Users,
@@ -36,6 +37,7 @@ export const workspaceNav = [
     group: ["Продажи", "Sales"],
     items: [
       { to: "/leads", label: ["Лиды", "Leads"], icon: UsersRound },
+      { to: "/broadcasts", label: ["Рассылка", "Broadcast"], icon: Megaphone },
       { to: "/analytics", label: ["Аналитика", "Analytics"], icon: ChartNoAxesCombined },
     ],
   },
@@ -56,6 +58,7 @@ export type WorkspaceSection =
   | "review"
   | "calendar"
   | "leads"
+  | "broadcasts"
   | "analytics"
   | "channels"
   | "settings"
