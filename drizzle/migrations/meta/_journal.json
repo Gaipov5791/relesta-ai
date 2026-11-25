@@ -50,6 +50,13 @@
       "when": 1795433366213,
       "tag": "0006_content_json_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795585803982,
+      "tag": "0007_crm_deals_multichannel_broadcasts",
+      "breakpoints": true
     }
   ]
 }

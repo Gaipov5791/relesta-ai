@@ -14,6 +14,152 @@ export type Database = {
   }
   public: {
     Tables: {
+      broadcast_campaigns: {
+        Row: {
+          batch_size: number | null
+          created_at: string
+          daily_limit: number
+          id: string
+          message_template_id: string | null
+          partner_id: string | null
+          test_mode: boolean
+        }
+        Insert: {
+          batch_size?: number | null
+          created_at?: string
+          daily_limit?: number
+          id?: string
+          message_template_id?: string | null
+          partner_id?: string | null
+          test_mode?: boolean
+        }
+        Update: {
+          batch_size?: number | null
+          created_at?: string
+          daily_limit?: number
+          id?: string
+          message_template_id?: string | null
+          partner_id?: string | null
+          test_mode?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_campaigns_message_template_id_fkey"
+            columns: ["message_template_id"]
+            isOneToOne: false
+            referencedRelation: "message_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "broadcast_campaigns_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      broadcast_contacts: {
+        Row: {
+          consent: boolean
+          consent_confirmed_at: string | null
+          consent_confirmed_by: string | null
+          id: string
+          imported_at: string
+          locale: string | null
+          name: string
+          notes: string
+          partner_id: string | null
+          phone_e164: string
+          source: string
+          status: string
+        }
+        Insert: {
+          consent?: boolean
+          consent_confirmed_at?: string | null
+          consent_confirmed_by?: string | null
+          id?: string
+          imported_at?: string
+          locale?: string | null
+          name?: string
+          notes?: string
+          partner_id?: string | null
+          phone_e164: string
+          source?: string
+          status?: string
+        }
+        Update: {
+          consent?: boolean
+          consent_confirmed_at?: string | null
+          consent_confirmed_by?: string | null
+          id?: string
+          imported_at?: string
+          locale?: string | null
+          name?: string
+          notes?: string
+          partner_id?: string | null
+          phone_e164?: string
+          source?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_contacts_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      broadcast_messages: {
+        Row: {
+          campaign_id: string
+          contact_id: string
+          created_at: string
+          error: string | null
+          external_id: string | null
+          id: string
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          campaign_id: string
+          contact_id: string
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          campaign_id?: string
+          contact_id?: string
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broadcast_messages_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "broadcast_messages_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channels: {
         Row: {
           external_id: string | null
@@ -41,10 +187,178 @@ export type Database = {
         }
         Relationships: []
       }
+      deals: {
+        Row: {
+          created_at: string
+          deal_amount: number | null
+          developer_id: string | null
+          fee_amount: number | null
+          fee_rate: number | null
+          id: string
+          lead_id: string | null
+          object_id: string | null
+          partner_id: string | null
+          partner_share: number | null
+          stage: string
+          stage_updated_at: string
+          team_share: number | null
+          unit_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          deal_amount?: number | null
+          developer_id?: string | null
+          fee_amount?: number | null
+          fee_rate?: number | null
+          id?: string
+          lead_id?: string | null
+          object_id?: string | null
+          partner_id?: string | null
+          partner_share?: number | null
+          stage?: string
+          stage_updated_at?: string
+          team_share?: number | null
+          unit_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          deal_amount?: number | null
+          developer_id?: string | null
+          fee_amount?: number | null
+          fee_rate?: number | null
+          id?: string
+          lead_id?: string | null
+          object_id?: string | null
+          partner_id?: string | null
+          partner_share?: number | null
+          stage?: string
+          stage_updated_at?: string
+          team_share?: number | null
+          unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_developer_id_fkey"
+            columns: ["developer_id"]
+            isOneToOne: false
+            referencedRelation: "developers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_object_id_fkey"
+            columns: ["object_id"]
+            isOneToOne: false
+            referencedRelation: "objects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deals_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deliveries: {
+        Row: {
+          broadcast_message_id: string | null
+          created_at: string
+          error: string | null
+          external_id: string | null
+          id: string
+          platform: string
+          post_id: string | null
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          broadcast_message_id?: string | null
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          platform: string
+          post_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          broadcast_message_id?: string | null
+          created_at?: string
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          platform?: string
+          post_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deliveries_broadcast_message_id_fkey"
+            columns: ["broadcast_message_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deliveries_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      developers: {
+        Row: {
+          contact: string
+          country_code: string | null
+          created_at: string
+          id: string
+          name: string
+          notes: string
+        }
+        Insert: {
+          contact?: string
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string
+        }
+        Update: {
+          contact?: string
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
+          broadcast_contact_id: string | null
+          broadcast_message_id: string | null
           consent_at: string | null
           created_at: string
+          funnel_stage: string
           id: string
           name: string
           notes: string
@@ -58,8 +372,11 @@ export type Database = {
           telegram_user_id: number | null
         }
         Insert: {
+          broadcast_contact_id?: string | null
+          broadcast_message_id?: string | null
           consent_at?: string | null
           created_at?: string
+          funnel_stage?: string
           id?: string
           name: string
           notes?: string
@@ -73,8 +390,11 @@ export type Database = {
           telegram_user_id?: number | null
         }
         Update: {
+          broadcast_contact_id?: string | null
+          broadcast_message_id?: string | null
           consent_at?: string | null
           created_at?: string
+          funnel_stage?: string
           id?: string
           name?: string
           notes?: string
@@ -88,6 +408,20 @@ export type Database = {
           telegram_user_id?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_broadcast_contact_id_fkey"
+            columns: ["broadcast_contact_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_broadcast_message_id_fkey"
+            columns: ["broadcast_message_id"]
+            isOneToOne: false
+            referencedRelation: "broadcast_messages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_object_id_fkey"
             columns: ["object_id"]
@@ -107,6 +441,47 @@ export type Database = {
             columns: ["source_post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_templates: {
+        Row: {
+          approval_status: string
+          body: string
+          created_at: string
+          id: string
+          locale: string
+          meta_template_id: string | null
+          partner_id: string | null
+          variables: string[]
+        }
+        Insert: {
+          approval_status?: string
+          body?: string
+          created_at?: string
+          id?: string
+          locale?: string
+          meta_template_id?: string | null
+          partner_id?: string | null
+          variables?: string[]
+        }
+        Update: {
+          approval_status?: string
+          body?: string
+          created_at?: string
+          id?: string
+          locale?: string
+          meta_template_id?: string | null
+          partner_id?: string | null
+          variables?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -177,6 +552,36 @@ export type Database = {
         }
         Relationships: []
       }
+      partners: {
+        Row: {
+          contact: string
+          created_at: string
+          default_fee_rate: number | null
+          id: string
+          name: string
+          notes: string
+          posts_consent: boolean
+        }
+        Insert: {
+          contact?: string
+          created_at?: string
+          default_fee_rate?: number | null
+          id?: string
+          name: string
+          notes?: string
+          posts_consent?: boolean
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          default_fee_rate?: number | null
+          id?: string
+          name?: string
+          notes?: string
+          posts_consent?: boolean
+        }
+        Relationships: []
+      }
       post_translations: {
         Row: {
           body: string
@@ -211,6 +616,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "post_translations_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_versions: {
+        Row: {
+          body: string
+          created_at: string
+          format: string
+          id: string
+          locale: string
+          post_id: string
+          title: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          format: string
+          id?: string
+          locale: string
+          post_id: string
+          title?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          format?: string
+          id?: string
+          locale?: string
+          post_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_versions_post_id_fkey"
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
@@ -284,14 +727,17 @@ export type Database = {
       team_members: {
         Row: {
           created_at: string
+          role: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          role?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          role?: string
           user_id?: string
         }
         Relationships: []
