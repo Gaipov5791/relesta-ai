@@ -9,15 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/brand";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ next: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Вход — Relesta AI" },
-      { name: "description", content: "Войдите в рабочее пространство Relesta AI." },
-      { property: "og:title", content: "Вход — Relesta AI" },
-      { property: "og:description", content: "Войдите в рабочее пространство Relesta AI." },
+      { title: "Вход · Sign in — Relesta AI" },
+      { name: "description", content: "Войдите в рабочее пространство Relesta AI. Sign in to the Relesta AI workspace." },
+      { property: "og:title", content: "Вход · Sign in — Relesta AI" },
+      { property: "og:description", content: "Войдите в рабочее пространство Relesta AI. Sign in to the Relesta AI workspace." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -53,6 +55,7 @@ function GoogleG() {
 function AuthPage() {
   const { next } = Route.useSearch();
   const navigate = useNavigate();
+  const { locale, setLocale, t } = useI18n();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -80,10 +83,10 @@ function AuthPage() {
         });
         if (error) throw error;
         if (data.session) navigate({ to: safeNext(next) });
-        else toast.success("Проверьте почту — мы отправили ссылку для подтверждения.");
+        else toast.success(t("checkEmail"));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Ошибка входа");
+      toast.error(err instanceof Error ? err.message : t("authFailed"));
     } finally {
       setBusy(false);
     }
@@ -95,7 +98,7 @@ function AuthPage() {
       redirect_uri: `${window.location.origin}/auth`,
     });
     if (r.error) {
-      toast.error("Не удалось войти");
+      toast.error(t("socialFailed"));
       return;
     }
     if (r.redirected) return;
@@ -105,13 +108,25 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6">
-        <div className="mb-6 flex items-center gap-2">
+        <div className="mb-6 flex items-center justify-between gap-2">
           <Brand />
+          <div className="flex rounded-lg border p-0.5">
+            {(["ru", "en"] as const).map((l) => (
+              <Button
+                key={l}
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setLocale(l)}
+                className={cn("h-7 px-2 font-mono text-[10px]", locale === l && "bg-accent text-primary")}
+              >
+                {l.toUpperCase()}
+              </Button>
+            ))}
+          </div>
         </div>
-        <h1 className="text-[17px] font-semibold">
-          {mode === "in" ? "Вход в Relesta AI" : "Регистрация в Relesta AI"}
-        </h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">Конвейер постов и атрибуция лидов</p>
+        <h1 className="text-[17px] font-semibold">{mode === "in" ? t("authSignInTitle") : t("authSignUpTitle")}</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground">{t("title")}</p>
         <div className="mt-5 grid gap-2">
           <Button type="button" variant="outline" onClick={() => social("google")}>
             <GoogleG /> Continue with Google
@@ -133,7 +148,7 @@ function AuthPage() {
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="pw">Пароль</Label>
+            <Label htmlFor="pw">{t("password")}</Label>
             <Input
               id="pw"
               type="password"
@@ -144,14 +159,14 @@ function AuthPage() {
             />
           </div>
           <Button type="submit" disabled={busy}>
-            {busy ? "…" : mode === "in" ? "Войти" : "Создать аккаунт"}
+            {busy ? "…" : mode === "in" ? t("signIn") : t("createAccount")}
           </Button>
         </form>
         <button
           className="mt-4 text-[12px] text-muted-foreground underline"
           onClick={() => setMode(mode === "in" ? "up" : "in")}
         >
-          {mode === "in" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
+          {mode === "in" ? t("noAccount") : t("hasAccount")}
         </button>
       </div>
     </div>

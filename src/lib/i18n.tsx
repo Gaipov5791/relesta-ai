@@ -91,6 +91,16 @@ const dict = {
   noAccessTitle: { ru: "Аккаунт ждёт доступа", en: "Your account is waiting for access" },
   noAccessBody: { ru: "Вы вошли, но ещё не добавлены в команду. Попросите администратора открыть вам доступ.", en: "You're signed in but not on the team yet. Ask an admin to give you access." },
   error: { ru: "Что-то пошло не так", en: "Something went wrong" },
+  authSignInTitle: { ru: "Вход в Relesta AI", en: "Sign in to Relesta AI" },
+  authSignUpTitle: { ru: "Регистрация в Relesta AI", en: "Create a Relesta AI account" },
+  password: { ru: "Пароль", en: "Password" },
+  signIn: { ru: "Войти", en: "Sign in" },
+  createAccount: { ru: "Создать аккаунт", en: "Create account" },
+  noAccount: { ru: "Нет аккаунта? Зарегистрироваться", en: "No account? Sign up" },
+  hasAccount: { ru: "Уже есть аккаунт? Войти", en: "Already have an account? Sign in" },
+  checkEmail: { ru: "Проверьте почту — мы отправили ссылку для подтверждения.", en: "Check your email — we sent a confirmation link." },
+  authFailed: { ru: "Ошибка входа", en: "Sign-in failed" },
+  socialFailed: { ru: "Не удалось войти", en: "Couldn't sign in" },
 } as const;
 
 export type DictKey = keyof typeof dict;

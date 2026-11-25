@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/team")({
 const S = {
   ru: {
     title: "Команда и доступ",
-    back: "К конвейеру",
     add: "Выдать доступ",
     ph: "email зарегистрированного пользователя",
     members: "Участники команды",
@@ -49,7 +48,6 @@ const S = {
   },
   en: {
     title: "Team & access",
-    back: "Back to pipeline",
     add: "Grant access",
     ph: "email of a registered user",
     members: "Team members",

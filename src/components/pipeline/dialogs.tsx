@@ -23,16 +23,27 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /* ---------- Create property ---------- */
 export function CreateObjectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const qc = useQueryClient();
   const [f, setF] = useState({ title: "", country_code: "GE", location: "", currency: "USD", price: "", yield_pct: "", source_notes: "" });
   const [photos, setPhotos] = useState<File[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
+  const [attempted, setAttempted] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const titleInvalid = attempted && !f.title.trim();
+  const priceInvalid = attempted && !f.price;
+
+  useEffect(() => {
+    if (open) setAttempted(false);
+  }, [open]);
 
   const submit = async () => {
-    if (!f.title.trim() || !f.price) { toast.error(`${t("objName")} / ${t("price")}`); return; }
+    if (!f.title.trim() || !f.price) {
+      setAttempted(true);
+      toast.error(`${t("objName")} / ${t("price")}`);
+      return;
+    }
     setBusy(true);
     try {
       const total = photos.length + files.length;
@@ -97,7 +108,13 @@ export function CreateObjectDialog({ open, onOpenChange }: { open: boolean; onOp
         </DialogHeader>
         <div className="grid gap-3 text-[13px]">
           <Field label={t("objName")}>
-            <Input value={f.title} onChange={set("title")} placeholder="Батуми, 2-комн., вид на море" />
+            <Input
+              value={f.title}
+              onChange={set("title")}
+              aria-invalid={titleInvalid || undefined}
+              className={titleInvalid ? "border-destructive" : undefined}
+              placeholder={locale === "en" ? "Batumi, 2-bed, sea view" : "Батуми, 2-комн., вид на море"}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("country")}>
@@ -111,12 +128,24 @@ export function CreateObjectDialog({ open, onOpenChange }: { open: boolean; onOp
               </Select>
             </Field>
             <Field label={t("location")}>
-              <Input value={f.location} onChange={set("location")} placeholder="Батуми, Новый бульвар" />
+              <Input
+                value={f.location}
+                onChange={set("location")}
+                placeholder={locale === "en" ? "Batumi, New Boulevard" : "Батуми, Новый бульвар"}
+              />
             </Field>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <Field label={t("price")}>
-              <Input type="number" min={0} value={f.price} onChange={set("price")} placeholder="184000" />
+              <Input
+                type="number"
+                min={0}
+                value={f.price}
+                onChange={set("price")}
+                aria-invalid={priceInvalid || undefined}
+                className={priceInvalid ? "border-destructive" : undefined}
+                placeholder="184000"
+              />
             </Field>
             <Field label={t("currency")}>
               <Select value={f.currency} onValueChange={(v) => setF({ ...f, currency: v })}>

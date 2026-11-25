@@ -3,8 +3,6 @@ import type { Database } from "@/integrations/supabase/types";
 import { deepLink } from "./format";
 import { sendPublication } from "./telegram-media";
 import { getRequestUrl } from "@tanstack/react-start/server";
-import batumiImg from "@/assets/obj-batumi.jpg";
-import phuketImg from "@/assets/obj-phuket.jpg";
 import { isAssetPath } from "./media";
 import { publishable } from "./content";
 
@@ -54,9 +52,9 @@ export async function publishPost(db: SupabaseClient<Database>, postId: string) 
   const text = `<b>${esc(tr.title)}</b>\n\n${esc(tr.body)}\n\n<i>${esc(post.disclaimer)}</i>`;
   const photos: Blob[] = [];
   for (const path of post.objects?.photo_urls ?? []) {
-    const seed = path === "seed:batumi" ? batumiImg : path === "seed:phuket" ? phuketImg : null;
-    if (seed || isAssetPath(path)) {
-      const response = await fetch(new URL(seed ?? path, getRequestUrl()));
+    if (path.startsWith("seed:")) continue;
+    if (isAssetPath(path)) {
+      const response = await fetch(new URL(path, getRequestUrl()));
       if (!response.ok) throw new Error("Property photo download failed");
       photos.push(await response.blob());
     } else {

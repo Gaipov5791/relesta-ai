@@ -1,8 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import batumiImg from "@/assets/obj-batumi.jpg";
-import phuketImg from "@/assets/obj-phuket.jpg";
 import av1 from "@/assets/avatar-1.jpg";
 import av2 from "@/assets/avatar-2.jpg";
 import av3 from "@/assets/avatar-3.jpg";
@@ -57,10 +55,9 @@ export const boardQuery = queryOptions({
 
 export const useBoard = () => useQuery(boardQuery);
 
-const SEED: Record<string, string> = { "seed:batumi": batumiImg, "seed:phuket": phuketImg };
 export function photoUrl(path: string | undefined, signed: Record<string, string>) {
-  if (!path) return undefined;
-  return SEED[path] ?? (isAssetPath(path) ? path : signed[path]);
+  if (!path || path.startsWith("seed:")) return undefined;
+  return isAssetPath(path) ? path : signed[path];
 }
 
 const AVATARS: Record<string, string> = { "Анна К.": av1, "Mark D.": av2, "Ирина С.": av3 };
@@ -84,7 +81,7 @@ export function useSignedUrls(paths: string[]) {
 
 export const postCountry = (p: PostRow) => p.objects?.country_code ?? null;
 export const passes = (filter: CountryFilter, cc: string | null | undefined) =>
-  filter === "all" || !cc ? true : cc === filter;
+  filter === "all" || Boolean(cc && cc === filter);
 
 export function useIsTeamMember() {
   return useQuery({

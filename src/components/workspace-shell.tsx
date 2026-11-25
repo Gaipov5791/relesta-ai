@@ -67,18 +67,6 @@ export function WorkspaceShell() {
           </div>
         ))}
       </nav>
-      <div className="border-t p-3">
-        <Button
-          variant="ghost"
-          asChild
-          className={cn("w-full justify-start text-xs", small && "justify-center px-0")}
-        >
-          <Link to="/pipeline" title={locale === "ru" ? "Конвейер" : "Pipeline"}>
-            <PanelLeftOpen />
-            {!small && (locale === "ru" ? "Конвейер" : "Pipeline")}
-          </Link>
-        </Button>
-      </div>
     </>
   );
   const signOut = async () => {
@@ -133,8 +121,13 @@ export function WorkspaceShell() {
               {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
             <span className="truncate text-xs text-muted-foreground">
-              Relesta AI <span className="mx-2">/</span>{" "}
-              {current?.label[ix] ?? (locale === "ru" ? "Конвейер" : "Pipeline")}
+              Relesta AI
+              {current && (
+                <>
+                  <span className="mx-2">/</span>
+                  {current.label[ix]}
+                </>
+              )}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">

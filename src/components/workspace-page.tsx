@@ -39,7 +39,7 @@ import { ProjectCatalog, MediaLibrary } from "@/components/projects";
 
 type ColKey = "cNew" | "cGen" | "cReview" | "cSched" | "cLeads";
 
-export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSection }) {
+export function WorkspacePage({ section = "dashboard" }: { section?: WorkspaceSection }) {
   const { t, locale } = useI18n();
   const ru = locale === "ru";
   const pageTitle =
@@ -411,24 +411,6 @@ export function WorkspacePage({ section = "pipeline" }: { section?: WorkspaceSec
                           {c.node}
                         </section>
                       ))}
-                  </div>
-                )}
-                {false && (
-                  <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                    {data?.objects
-                      .filter((o) => o.photo_urls.length)
-                      .map((o) => (
-                        <section key={o.id}>
-                          <PhotoGallery paths={o.photo_urls} signed={signed} title={o.title} />
-                          <h2 className="mt-3 text-sm font-semibold">{o.title}</h2>
-                          <p className="mt-1 font-mono text-xs text-muted-foreground">
-                            {o.photo_urls.length} {t("photos")}
-                          </p>
-                        </section>
-                      ))}
-                    {!data?.objects.some((o) => o.photo_urls.length) && (
-                      <p className="text-muted-foreground">{t("emptyObjects")}</p>
-                    )}
                   </div>
                 )}
                 {section === "channels" && (
