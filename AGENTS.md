@@ -39,3 +39,4 @@ use the editor.
 - Imported developer resources use CDN asset pointers alongside existing private storage paths; resolve only the app's asset prefix server-side to avoid arbitrary remote downloads.
 - Import source inventories retain unassigned regional media until a team member links them to a project; prices and availability must retain source dates and never be inferred from promotional ranges.
 - Content routes use a shared ContentWorkspace and PostEditor; team-scoped database transactions save both languages and validate approval/scheduling atomically, and Telegram delivery requires an approved scheduled post to prevent bypassing human review.
+- Keep the managed public connection settings available to published builds; repair managed bindings through Lovable and never put private credentials in repository files.
