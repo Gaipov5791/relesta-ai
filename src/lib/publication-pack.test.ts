@@ -5,7 +5,7 @@ import { buildPublicationPack, destinationForPlatform, type PackInput } from "./
 const origin = "https://relesta.test";
 const photo = "/__l5e/assets-v1/abc123/apartment.jpeg";
 
-function object(listed: boolean) {
+function object(listed: boolean, photoConsent = false) {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     title: "Ambassadori Island",
@@ -22,6 +22,7 @@ function object(listed: boolean) {
       priceAsOf: listed ? "2026-11-01" : null,
       registry: listed ? "verified" : "unchecked",
       listed,
+      photoConsent,
     }),
     country_code: "GE",
     status: "active",
@@ -89,11 +90,22 @@ describe("publication pack", () => {
     expect(pack.clipboard).not.toContain("Доходность");
     expect(pack.clipboard).toContain("https://t.me/relesta_bot?start=p214_ru");
     expect(pack.clipboard).not.toContain("utm_");
-    expect(pack.photo).toBe(`${origin}${photo}`);
+    expect(pack.photo).toBeNull();
+    expect(pack.clipboard).toContain("письменного согласия");
+    expect(pack.clipboard).not.toContain(photo);
     expect(pack.clipboard).not.toContain("objects/private.jpg");
     expect(pack.labels).toEqual(["Материал подготовлен с помощью ИИ.", "Партнёрский материал."]);
     expect(pack.clipboard).toContain("Это не инвестиционная рекомендация.");
     expect(pack.withheld).toBeNull();
+  });
+
+  it("adds a public photo only after written consent", () => {
+    const pack = buildPublicationPack(input({ object: object(true, true) }));
+    expect(pack.ready).toBe(true);
+    if (!pack.ready) return;
+    expect(pack.photo).toBe(`${origin}${photo}`);
+    expect(pack.clipboard).toContain(`${origin}${photo}`);
+    expect(pack.clipboard).not.toContain("objects/private.jpg");
   });
 
   it("builds a landing link only for a listed property", () => {

@@ -49,6 +49,7 @@ describe("manual publication pack panel", () => {
     expect(
       screen.getByText("Текст объекта остаётся для Telegram и лендинга. Здесь учебная версия."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Сервис автопостинга не подключён. Соцсеть публикуете вы сами.")).toBeInTheDocument();
   });
 
   it("does not prepare a draft", () => {

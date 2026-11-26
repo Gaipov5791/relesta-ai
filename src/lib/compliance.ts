@@ -6,6 +6,12 @@
  */
 export const leadsCaptureEnabled = false;
 
+/** Автовыгрузка на Realting, Prian и Homesoverseas выключена, пока нет тарифов и договора. */
+export const portalFeedEnabled = false;
+
+/** Сервис расписания не вызывается, пока нет ключа и владельца аккаунтов. */
+export const autopostConnected = false;
+
 export function holdReply(locale: "ru" | "en") {
   return locale === "en"
     ? "Write your question in this chat. We do not collect phone numbers until the partner agreement is signed."

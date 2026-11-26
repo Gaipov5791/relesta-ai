@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ObjectRow, PostRow } from "@/components/pipeline/data";
+import { autopostNotice } from "@/lib/autopost";
 import { buildPublicationPack, type PackDestination } from "@/lib/publication-pack";
 
 const destinations: PackDestination[] = ["telegram", "landing", "social"];
@@ -77,6 +78,9 @@ export function PublicationPackPanel({
         {ru ? "Пакет для ручной публикации" : "Manual publication pack"}
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint[destination]}</p>
+      {destination === "social" && (
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{autopostNotice(locale)}</p>
+      )}
       <div className="mt-3 flex flex-wrap gap-1">
         {destinations.map((item) => (
           <Button

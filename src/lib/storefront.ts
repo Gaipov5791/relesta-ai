@@ -10,6 +10,7 @@ export type StorefrontMeta = {
   priceAsOf: string | null;
   registry: RegistryStatus;
   listed: boolean;
+  photoConsent: boolean;
 };
 
 export type CatalogRow = {
@@ -46,7 +47,7 @@ export type PublicCard = {
   country: PublicCountry;
 };
 
-const emptyMeta: StorefrontMeta = { priceAsOf: null, registry: "unchecked", listed: false };
+const emptyMeta: StorefrontMeta = { priceAsOf: null, registry: "unchecked", listed: false, photoConsent: false };
 
 export function directionOf(country: PublicCountry): DirectionSlug {
   return country === "GE" ? "georgia" : "zanzibar";
@@ -76,7 +77,12 @@ export function readStorefront(notes: string): StorefrontMeta {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyMeta;
     const record = raw as Record<string, unknown>;
     const priceAsOf = typeof record.price_as_of === "string" && isIsoDate(record.price_as_of) ? record.price_as_of : null;
-    return { priceAsOf, registry: asRegistry(record.registry), listed: record.listed === true };
+    return {
+      priceAsOf,
+      registry: asRegistry(record.registry),
+      listed: record.listed === true,
+      photoConsent: record["photo_consent"] === true,
+    };
   } catch {
     return emptyMeta;
   }
@@ -95,6 +101,7 @@ export function writeStorefront(notes: string, meta: StorefrontMeta) {
     price_as_of: meta.priceAsOf && isIsoDate(meta.priceAsOf) ? meta.priceAsOf : null,
     registry: asRegistry(meta.registry),
     listed: meta.listed === true,
+    photo_consent: meta.photoConsent === true,
   };
   return JSON.stringify(base);
 }
@@ -153,8 +160,8 @@ export function toPublicCard(row: CatalogRow): PublicCard | null {
     price: Number(row.price),
     currency: row.currency,
     registry: meta.registry,
-    photo: publicAsset(row.photo_urls),
-    video: publicAsset(row.video_urls),
+    photo: meta.photoConsent ? publicAsset(row.photo_urls) : null,
+    video: meta.photoConsent ? publicAsset(row.video_urls) : null,
     country: row.country_code,
   };
 }

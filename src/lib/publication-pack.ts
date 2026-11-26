@@ -1,6 +1,6 @@
 import { deepLink } from "./format";
 import { isAssetPath } from "./media";
-import { directionOf, toPublicCard, type CatalogRow, type PublicCountry } from "./storefront";
+import { directionOf, readStorefront, toPublicCard, type CatalogRow, type PublicCountry } from "./storefront";
 
 export const socialPlatforms = ["instagram", "threads", "tiktok", "youtube", "pinterest"] as const;
 export type PackDestination = "telegram" | "landing" | "social";
@@ -16,6 +16,12 @@ export function destinationForPlatform(platform: string | null | undefined): Pac
   if (value === "landing" || value === "site" || value === "web") return "landing";
   if ((socialPlatforms as readonly string[]).includes(value)) return "social";
   return "telegram";
+}
+
+export function omitSalesLanguage(text: string) {
+  const stripped = dropSentences(dropSentences(text, claim), buy).trim();
+  if (!stripped || claim.test(stripped) || buy.test(stripped)) return "";
+  return stripped;
 }
 
 export function dropSentences(text: string, pattern: RegExp) {
@@ -95,6 +101,10 @@ const copy = {
   noPublicPhoto: {
     ru: "Публичного фото нет. Закрытые файлы в пакет не кладём.",
     en: "There is no public photo. Private files stay out of the pack.",
+  },
+  noConsent: {
+    ru: "Нет письменного согласия на фото. В пакет его не кладём.",
+    en: "There is no written consent for the photo. It stays out of the pack.",
   },
   noSocialPhoto: {
     ru: "Фото объекта в учебный пакет не входит.",
@@ -195,14 +205,17 @@ export function buildPublicationPack(input: PackInput): PublicationPack {
         ? landingLink(input.object, input.origin, input.number, locale)
         : socialLink(input.object?.country_code ?? null, input.origin, input.number, locale);
 
-  const photo = social ? null : publicPhoto(input.photoPaths, input.origin);
-  const photoNote = photo
-    ? null
-    : social
-      ? withheld
-        ? copy.noSocialPhoto[locale]
-        : null
-      : copy.noPublicPhoto[locale];
+  const consent = input.object ? readStorefront(input.object.source_notes).photoConsent : false;
+  const photo = social || !consent ? null : publicPhoto(input.photoPaths, input.origin);
+  const photoNote = social
+    ? withheld
+      ? copy.noSocialPhoto[locale]
+      : null
+    : photo
+      ? null
+      : consent
+        ? copy.noPublicPhoto[locale]
+        : copy.noConsent[locale];
   const blocks = [
     title,
     body,

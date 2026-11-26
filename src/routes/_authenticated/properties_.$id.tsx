@@ -10,6 +10,7 @@ import { PhotoGallery } from "@/components/pipeline/photo-gallery";
 import { useBoard, useSignedUrls, photoUrl } from "@/components/pipeline/data";
 import { resourceName } from "@/components/media-library";
 import { sourceNotes } from "@/lib/media";
+import { PortalCardPanel } from "@/components/portal-card-panel";
 import { canPublish, readStorefront, writeStorefront, type RegistryStatus, type StorefrontMeta } from "@/lib/storefront";
 import { flag, formatPrice } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -142,6 +143,7 @@ function ProjectPage() {
           </dl>
           {edit && <Button className="mt-3" onClick={saveFacts}>{ru ? "Сохранить" : "Save"}</Button>}
           <StorefrontFields key={obj.source_notes} obj={obj} ru={ru} onSaved={refresh} />
+          <PortalCardPanel object={obj} locale={ru ? "ru" : "en"} />
         </section>
       </div>
 
@@ -230,6 +232,15 @@ function StorefrontFields({ obj, ru, onSaved }: { obj: { id: string; country_cod
         <input type="checkbox" checked={meta.listed} onChange={(e) => setMeta({ ...meta, listed: e.target.checked })} />
         {ru ? "Показывать на лендинге" : "Show on the landing page"}
       </label>
+      <label className="mt-3 flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={meta.photoConsent} onChange={(e) => setMeta({ ...meta, photoConsent: e.target.checked })} />
+        <span>{ru ? "Есть письменное согласие застройщика на фото и рендеры" : "The developer gave written consent for photos and renders"}</span>
+      </label>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {ru
+          ? "Без этой отметки фото не попадает на лендинг и в карточку портала."
+          : "Without this mark, photos stay off the landing page and the portal card."}
+      </p>
       <p className="mt-2 text-xs text-muted-foreground">{visible ? (ru ? "С этими полями объект выйдет на лендинг." : "These fields publish the project.") : (ru ? "Сейчас объект на лендинг не выйдет." : "This project stays off the landing page.")}</p>
       <Button className="mt-3" onClick={save}>{ru ? "Сохранить витрину" : "Save public fields"}</Button>
     </div>
