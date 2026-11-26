@@ -10,6 +10,7 @@ import { PhotoGallery } from "@/components/pipeline/photo-gallery";
 import { useBoard, useSignedUrls, photoUrl } from "@/components/pipeline/data";
 import { resourceName } from "@/components/media-library";
 import { sourceNotes } from "@/lib/media";
+import { canPublish, readStorefront, writeStorefront, type RegistryStatus, type StorefrontMeta } from "@/lib/storefront";
 import { flag, formatPrice } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -131,7 +132,7 @@ function ProjectPage() {
           <h2 className="mb-3 font-display text-2xl">{ru ? "Ключевые факты" : "Key facts"}</h2>
           <dl className="divide-y border-y">
             <div className="flex justify-between py-3"><dt className="text-muted-foreground">{ru ? "Цена от" : "Price from"}</dt><dd className="font-mono">{formatPrice(Number(obj.price), obj.currency, locale)}</dd></div>
-            <div className="flex justify-between py-3"><dt className="text-muted-foreground">ROI</dt><dd className="font-mono text-primary">{obj.yield_pct == null ? "—" : `${obj.yield_pct}%`}</dd></div>
+            <div className="py-3"><div className="flex justify-between"><dt className="text-muted-foreground">ROI</dt><dd className="font-mono text-primary">{obj.yield_pct == null ? "—" : `${obj.yield_pct}%`}</dd></div><p className="mt-1 text-[11px] text-muted-foreground">{ru ? "Только внутри команды. На лендинг и в текст поста не выходит." : "Team only. It is not shown on the public page or in generated posts."}</p></div>
             {(["developer", "city", "completion", "installment"] as const).map((k) => (
               <div key={k} className="grid gap-1 py-3">
                 <dt className="text-muted-foreground">{{ developer: ru ? "Девелопер" : "Developer", city: ru ? "Город" : "City", completion: ru ? "Срок сдачи" : "Completion", installment: ru ? "Рассрочка" : "Installment" }[k]}</dt>
@@ -140,12 +141,13 @@ function ProjectPage() {
             ))}
           </dl>
           {edit && <Button className="mt-3" onClick={saveFacts}>{ru ? "Сохранить" : "Save"}</Button>}
+          <StorefrontFields key={obj.source_notes} obj={obj} ru={ru} onSaved={refresh} />
         </section>
       </div>
 
-      {(obj.file_urls.length > 0 || obj.source_notes) && <section className="mt-8 border-y py-5">
+      {(obj.file_urls.length > 0 || sourceNotes(obj.source_notes, locale).trim()) && <section className="mt-8 border-y py-5">
         <h2 className="font-display text-2xl">{ru ? "Исходные материалы" : "Source materials"}</h2>
-        {obj.source_notes && <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{sourceNotes(obj.source_notes, locale)}</p>}
+        {sourceNotes(obj.source_notes, locale).trim() && <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{sourceNotes(obj.source_notes, locale)}</p>}
         <div className="mt-4 flex flex-wrap gap-2">{obj.file_urls.map((p) => {
           const src = photoUrl(p, signed);
           return src ? <Button key={p} variant="outline" asChild className="h-auto max-w-full justify-start whitespace-normal py-2 text-left text-xs"><a href={src} target="_blank" rel="noreferrer"><FileText className="shrink-0" /><span className="break-words">{resourceName(p)}</span></a></Button> : <span key={p} className="text-xs text-muted-foreground">{resourceName(p)} · …</span>;
@@ -191,6 +193,45 @@ function ProjectPage() {
           </table>
         </div>
       </section>
+    </div>
+  );
+}
+
+function StorefrontFields({ obj, ru, onSaved }: { obj: { id: string; country_code: string; price: number; source_notes: string }; ru: boolean; onSaved: () => void }) {
+  const [meta, setMeta] = useState<StorefrontMeta>(readStorefront(obj.source_notes));
+  const visible = canPublish(meta, Number(obj.price), obj.country_code);
+  const save = async () => {
+    const { error } = await supabase.from("objects").update({ source_notes: writeStorefront(obj.source_notes, meta) }).eq("id", obj.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(ru ? "Витрина сохранена" : "Storefront saved");
+    onSaved();
+  };
+  return (
+    <div className="mt-8 border-t pt-5">
+      <h2 className="font-display text-2xl">{ru ? "Витрина" : "Public page"}</h2>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        {ru
+          ? "На сайт попадают только Грузия и Занзибар, с датой прайса и статусом «проверен» или «риск». Таиланд остаётся внутри."
+          : "Only Georgia and Zanzibar with a price date and a check status are public. Thailand stays internal."}
+      </p>
+      <label className="mt-4 grid gap-1 text-xs text-muted-foreground">
+        {ru ? "Дата прайса" : "Price list date"}
+        <Input type="date" value={meta.priceAsOf ?? ""} onChange={(e) => setMeta({ ...meta, priceAsOf: e.target.value || null })} />
+      </label>
+      <label className="mt-3 grid gap-1 text-xs text-muted-foreground">
+        {ru ? "Проверка реестра" : "Registry check"}
+        <select className="h-9 rounded-md border bg-background px-2 text-sm text-foreground" value={meta.registry} onChange={(e) => setMeta({ ...meta, registry: e.target.value as RegistryStatus })}>
+          <option value="unchecked">{ru ? "Не проверен" : "Unchecked"}</option>
+          <option value="risk">{ru ? "Риск" : "Risk"}</option>
+          <option value="verified">{ru ? "Проверен по реестру" : "Checked in the registry"}</option>
+        </select>
+      </label>
+      <label className="mt-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={meta.listed} onChange={(e) => setMeta({ ...meta, listed: e.target.checked })} />
+        {ru ? "Показывать на лендинге" : "Show on the landing page"}
+      </label>
+      <p className="mt-2 text-xs text-muted-foreground">{visible ? (ru ? "С этими полями объект выйдет на лендинг." : "These fields publish the project.") : (ru ? "Сейчас объект на лендинг не выйдет." : "This project stays off the landing page.")}</p>
+      <Button className="mt-3" onClick={save}>{ru ? "Сохранить витрину" : "Save public fields"}</Button>
     </div>
   );
 }

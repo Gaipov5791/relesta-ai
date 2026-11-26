@@ -5,6 +5,7 @@ import { ArrowUpRight, Plus, Sparkles } from "lucide-react";
 import { PhotoGallery } from "@/components/pipeline/photo-gallery";
 import { workspaceNav, type WorkspaceSection } from "@/lib/workspace-nav";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import { leadsCaptureEnabled } from "@/lib/compliance";
 import { conversionPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -462,7 +463,14 @@ export function WorkspacePage({ section = "dashboard" }: { section?: WorkspaceSe
                 )}
                 {section === "settings" && (
                   <section className="max-w-3xl">
-                    <h2 className="mb-4 font-display text-2xl">
+                    <h2 className="mb-4 font-display text-2xl">{ru ? "Заявки" : "Enquiries"}</h2>
+                    <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                      {ru
+                        ? "Сбор телефонов выключен, пока нет договора с партнёром. Бот отвечает текстом и не сохраняет номер. Лендинг форму заявки не показывает."
+                        : "Phone capture is off until the partner agreement is signed. The bot replies in text and does not store a number. The landing page has no enquiry form."}
+                    </p>
+                    <p className="mt-3 font-mono text-xs text-primary">{leadsCaptureEnabled ? (ru ? "Включено" : "On") : (ru ? "Выключено" : "Off")}</p>
+                    <h2 className="mb-4 mt-10 font-display text-2xl">
                       {ru ? "Шаблоны контента" : "Content templates"}
                     </h2>
                     <div className="divide-y border-y">

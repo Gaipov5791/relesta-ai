@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { holdReply, leadsCaptureEnabled } from "@/lib/compliance";
 import { parseStartPayload } from "@/lib/format";
 
 async function expectedSecret(key: string) {
@@ -34,11 +35,15 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         const { tg } = await import("@/lib/telegram.server");
 
         const msg = update.message;
-        // 1) /start p231_ru — create a lead attributed to the post
+        // 1) /start p231_ru — create a lead attributed to the post, only while capture is on.
         if (msg?.text?.startsWith("/start") && msg.from) {
           const parsed = parseStartPayload(msg.text.replace("/start", ""));
           const name = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(" ") || "Telegram user";
           const locale = parsed?.locale ?? "ru";
+          if (!leadsCaptureEnabled) {
+            await tg("sendMessage", { chat_id: msg.chat.id, text: holdReply(locale) });
+            return Response.json({ ok: true });
+          }
           let leadId: string | null = null;
           if (parsed) {
             const { data: post } = await db.from("posts").select("id, object_id, channel_id").eq("number", parsed.postNumber).maybeSingle();
@@ -71,6 +76,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         if (cb?.data?.startsWith("cta:")) {
           const [, leadId, idx, loc] = cb.data.split(":");
           const locale = loc === "en" ? "en" : "ru";
+          if (!leadsCaptureEnabled) {
+            await tg("answerCallbackQuery", { callback_query_id: cb.id });
+            await tg("sendMessage", { chat_id: cb.message?.chat.id ?? cb.from.id, text: holdReply(locale) });
+            return Response.json({ ok: true });
+          }
           const label = CTAS[locale][Number(idx)] ?? null;
           if (leadId && leadId !== "x") await db.from("leads").update({ source_cta: label }).eq("id", leadId);
           await tg("answerCallbackQuery", { callback_query_id: cb.id });
@@ -91,6 +101,14 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
 
         // 3) Contact shared — attach phone + consent to the latest lead of this user
         if (msg?.contact && msg.from) {
+          if (!leadsCaptureEnabled) {
+            await tg("sendMessage", {
+              chat_id: msg.chat.id,
+              text: holdReply("ru"),
+              reply_markup: { remove_keyboard: true },
+            });
+            return Response.json({ ok: true });
+          }
           const { data: lead } = await db
             .from("leads")
             .select("id, source_locale")

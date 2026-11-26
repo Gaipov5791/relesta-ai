@@ -12,6 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GeorgiaRouteImport } from './routes/georgia'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ZanzibarRouteImport } from './routes/zanzibar'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedBroadcastsRouteImport } from './routes/_authenticated/broadcasts'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
@@ -24,6 +28,8 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as GeorgiaSlugRouteImport } from './routes/georgia_.$slug'
+import { Route as ZanzibarSlugRouteImport } from './routes/zanzibar_.$slug'
 import { Route as AuthenticatedPropertiesIdRouteImport } from './routes/_authenticated/properties_.$id'
 import { Route as ApiPublicJobsPublishDueRouteImport } from './routes/api/public/jobs/publish-due'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
@@ -40,6 +46,26 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GeorgiaRoute = GeorgiaRouteImport.update({
+  id: '/georgia',
+  path: '/georgia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZanzibarRoute = ZanzibarRouteImport.update({
+  id: '/zanzibar',
+  path: '/zanzibar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
@@ -102,6 +128,16 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const GeorgiaSlugRoute = GeorgiaSlugRouteImport.update({
+  id: '/georgia_/$slug',
+  path: '/georgia/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZanzibarSlugRoute = ZanzibarSlugRouteImport.update({
+  id: '/zanzibar_/$slug',
+  path: '/zanzibar/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedPropertiesIdRoute =
   AuthenticatedPropertiesIdRouteImport.update({
     id: '/properties_/$id',
@@ -123,6 +159,10 @@ const ApiPublicTelegramWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/georgia': typeof GeorgiaRoute
+  '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/zanzibar': typeof ZanzibarRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/broadcasts': typeof AuthenticatedBroadcastsRoute
   '/calendar': typeof AuthenticatedCalendarRoute
@@ -135,6 +175,8 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/georgia/$slug': typeof GeorgiaSlugRoute
+  '/zanzibar/$slug': typeof ZanzibarSlugRoute
   '/properties/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -142,6 +184,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/georgia': typeof GeorgiaRoute
+  '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/zanzibar': typeof ZanzibarRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/broadcasts': typeof AuthenticatedBroadcastsRoute
   '/calendar': typeof AuthenticatedCalendarRoute
@@ -154,6 +200,8 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/georgia/$slug': typeof GeorgiaSlugRoute
+  '/zanzibar/$slug': typeof ZanzibarSlugRoute
   '/properties/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -163,6 +211,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/georgia': typeof GeorgiaRoute
+  '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/zanzibar': typeof ZanzibarRoute
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/broadcasts': typeof AuthenticatedBroadcastsRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
@@ -175,6 +227,8 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/georgia_/$slug': typeof GeorgiaSlugRoute
+  '/zanzibar_/$slug': typeof ZanzibarSlugRoute
   '/_authenticated/properties_/$id': typeof AuthenticatedPropertiesIdRoute
   '/api/public/jobs/publish-due': typeof ApiPublicJobsPublishDueRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -184,6 +238,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/georgia'
+    | '/privacy'
+    | '/sitemap.xml'
+    | '/zanzibar'
     | '/analytics'
     | '/broadcasts'
     | '/calendar'
@@ -196,6 +254,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/studio'
     | '/team'
+    | '/georgia/$slug'
+    | '/zanzibar/$slug'
     | '/properties/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
@@ -203,6 +263,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/georgia'
+    | '/privacy'
+    | '/sitemap.xml'
+    | '/zanzibar'
     | '/analytics'
     | '/broadcasts'
     | '/calendar'
@@ -215,6 +279,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/studio'
     | '/team'
+    | '/georgia/$slug'
+    | '/zanzibar/$slug'
     | '/properties/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
@@ -223,6 +289,10 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/georgia'
+    | '/privacy'
+    | '/sitemap.xml'
+    | '/zanzibar'
     | '/_authenticated/analytics'
     | '/_authenticated/broadcasts'
     | '/_authenticated/calendar'
@@ -235,6 +305,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/studio'
     | '/_authenticated/team'
+    | '/georgia_/$slug'
+    | '/zanzibar_/$slug'
     | '/_authenticated/properties_/$id'
     | '/api/public/jobs/publish-due'
     | '/api/public/telegram/webhook'
@@ -244,6 +316,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  GeorgiaRoute: typeof GeorgiaRoute
+  PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ZanzibarRoute: typeof ZanzibarRoute
+  GeorgiaSlugRoute: typeof GeorgiaSlugRoute
+  ZanzibarSlugRoute: typeof ZanzibarSlugRoute
   ApiPublicJobsPublishDueRoute: typeof ApiPublicJobsPublishDueRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
@@ -269,6 +347,34 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/georgia': {
+      id: '/georgia'
+      path: '/georgia'
+      fullPath: '/georgia'
+      preLoaderRoute: typeof GeorgiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zanzibar': {
+      id: '/zanzibar'
+      path: '/zanzibar'
+      fullPath: '/zanzibar'
+      preLoaderRoute: typeof ZanzibarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/analytics': {
@@ -355,6 +461,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/georgia_/$slug': {
+      id: '/georgia_/$slug'
+      path: '/georgia/$slug'
+      fullPath: '/georgia/$slug'
+      preLoaderRoute: typeof GeorgiaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zanzibar_/$slug': {
+      id: '/zanzibar_/$slug'
+      path: '/zanzibar/$slug'
+      fullPath: '/zanzibar/$slug'
+      preLoaderRoute: typeof ZanzibarSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/properties_/$id': {
       id: '/_authenticated/properties_/$id'
       path: '/properties/$id'
@@ -418,6 +538,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  GeorgiaRoute: GeorgiaRoute,
+  PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ZanzibarRoute: ZanzibarRoute,
+  GeorgiaSlugRoute: GeorgiaSlugRoute,
+  ZanzibarSlugRoute: ZanzibarSlugRoute,
   ApiPublicJobsPublishDueRoute: ApiPublicJobsPublishDueRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }

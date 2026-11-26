@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { bilingualSchema, generationSchema } from "./content";
+import { sourceNotes } from "./media";
 
 export const generatePosts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -48,10 +49,9 @@ export const generatePosts = createServerFn({ method: "POST" })
           city: obj.city,
           sourcePrice: obj.price,
           currency: obj.currency,
-          yield_pct: obj.yield_pct,
           completion: obj.completion,
           installment: obj.installment,
-          source_notes: obj.source_notes,
+          source_notes: sourceNotes(obj.source_notes, "ru"),
         })
       : "Общая образовательная тема про недвижимость Грузии или Занзибара, без выдуманных цифр.";
 

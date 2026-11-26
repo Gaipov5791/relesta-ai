@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { flag, formatPrice } from "@/lib/format";
+import { sourceNotes } from "@/lib/media";
 import { generatePosts } from "@/lib/posts.functions";
 import { Chip } from "./parts";
 import { photoUrl, type Channel, type LeadRow, type ObjectRow, type PostRow, type PostType } from "./data";
@@ -223,9 +224,9 @@ export function ObjectDialog({
         <PhotoGallery key={obj.id} paths={obj.photo_urls} signed={signed} title={obj.title} />
         <div className="grid grid-cols-2 gap-3 text-[13px]">
           <div><div className="text-[11px] text-muted-foreground">{t("price")}</div><div className="font-semibold">{formatPrice(Number(obj.price), obj.currency, locale)}</div></div>
-          <div><div className="text-[11px] text-muted-foreground">ROI</div><div className="font-mono font-semibold">{obj.yield_pct ?? "—"}%</div></div>
+          <div><div className="text-[11px] text-muted-foreground">ROI</div><div className="font-mono font-semibold">{obj.yield_pct ?? "—"}%</div><p className="mt-1 text-[11px] text-muted-foreground">{locale === "ru" ? "Только внутри команды." : "Team only."}</p></div>
         </div>
-        {obj.source_notes && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-[12.5px]">{obj.source_notes}</p>}
+        {sourceNotes(obj.source_notes, locale).trim() && <p className="whitespace-pre-wrap rounded-lg bg-muted p-3 text-[12.5px]">{sourceNotes(obj.source_notes, locale)}</p>}
         <div className="flex flex-wrap gap-1">
           {photos.length > 0 && <Chip>{obj.photo_urls.length} {t("photos")}</Chip>}
           {obj.file_urls.map((f) => <Chip key={f}>{f.split("/").pop()}</Chip>)}
