@@ -37,6 +37,7 @@ import {
 } from "@/components/pipeline/dialogs";
 import { SkeletonCards } from "@/components/pipeline/parts";
 import { ProjectCatalog, MediaLibrary } from "@/components/projects";
+import { WeekSummary } from "@/components/week-summary";
 
 type ColKey = "cNew" | "cGen" | "cReview" | "cSched" | "cLeads";
 
@@ -287,6 +288,9 @@ export function WorkspacePage({ section = "dashboard" }: { section?: WorkspaceSe
               </div>
             ) : (
               <>
+                {section === "dashboard" && view && data && (
+                  <WeekSummary leads={data.leads} deals={data.deals} locale={locale} />
+                )}
                 {section === "dashboard" && view && (
                   <div className="grid gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(240px,1fr)]">
                     <section className="min-w-0">
@@ -437,29 +441,35 @@ export function WorkspacePage({ section = "dashboard" }: { section?: WorkspaceSe
                     ))}
                   </div>
                 )}
-                {section === "analytics" && (
-                  <section className="max-w-3xl">
-                    <h2 className="mb-4 font-display text-2xl">
-                      {ru ? "По каналам" : "By channel"}
-                    </h2>
-                    <div className="divide-y border-y">
-                      {data?.channels.map((c) => (
-                        <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-4">
-                          <span className="break-words text-sm">{c.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {
-                              data.posts.filter(
-                                (p) => p.channel_id === c.id && p.status === "published",
-                              ).length
-                            }{" "}
-                            {ru ? "постов" : "posts"} /{" "}
-                            {data.leads.filter((l) => l.source_channel_id === c.id).length}{" "}
-                            {ru ? "лидов" : "leads"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
+                {section === "analytics" && data && (
+                  <>
+                    <WeekSummary leads={data.leads} deals={data.deals} locale={locale} />
+                    <section className="max-w-3xl">
+                      <h2 className="mb-4 font-display text-2xl">
+                        {ru ? "По каналам за всё время" : "By channel, all time"}
+                      </h2>
+                      <div className="divide-y border-y">
+                        {data?.channels.map((c) => (
+                          <div
+                            key={c.id}
+                            className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-4"
+                          >
+                            <span className="break-words text-sm">{c.name}</span>
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {
+                                data.posts.filter(
+                                  (p) => p.channel_id === c.id && p.status === "published",
+                                ).length
+                              }{" "}
+                              {ru ? "постов" : "posts"} /{" "}
+                              {data.leads.filter((l) => l.source_channel_id === c.id).length}{" "}
+                              {ru ? "лидов" : "leads"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </>
                 )}
                 {section === "settings" && (
                   <section className="max-w-3xl">
@@ -519,6 +529,7 @@ export function WorkspacePage({ section = "dashboard" }: { section?: WorkspaceSe
         posts={data?.posts ?? []}
         channels={data?.channels ?? []}
         signed={signed}
+        object={data?.objects.find((item) => item.id === openPost?.object_id) ?? null}
         onClose={() => setOpenPost(null)}
       />
       <LeadDialog lead={openLead} onClose={() => setOpenLead(null)} />

@@ -14,11 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Channel, PostRow } from "@/components/pipeline/data";
+import type { Channel, ObjectRow, PostRow } from "@/components/pipeline/data";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { localDateTime, scheduleError, type BilingualContent } from "@/lib/content";
 import { publishNow } from "@/lib/posts.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { PublicationPackPanel } from "./publication-pack-panel";
 import { TelegramPreview } from "./telegram-preview";
 
 export function PostEditor({
@@ -26,12 +27,14 @@ export function PostEditor({
   posts,
   channels,
   signed,
+  object = null,
   onDone,
 }: {
   post: PostRow;
   posts: PostRow[];
   channels: Channel[];
   signed: Record<string, string>;
+  object?: ObjectRow | null;
   onDone?: () => void;
 }) {
   const { t, locale } = useI18n();
@@ -337,9 +340,9 @@ export function PostEditor({
             </div>
           )}
         </section>
-        <section className="min-w-0 self-start xl:sticky xl:top-20">
+        <section className="min-w-0 self-start">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Telegram</h3>
+            <h3 className="text-sm font-semibold">{ru ? "Язык" : "Language"}</h3>
             <div className="flex gap-1">
               {(["ru", "en"] as const).map((lang) => (
                 <Button
@@ -354,6 +357,13 @@ export function PostEditor({
               ))}
             </div>
           </div>
+          <PublicationPackPanel
+            post={post}
+            object={object}
+            locale={language}
+            draft={{ title: content[language].title, body: content[language].body, disclaimer }}
+          />
+          <h3 className="mb-3 text-sm font-semibold">Telegram</h3>
           <TelegramPreview
             title={content[language].title}
             body={content[language].body}

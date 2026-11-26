@@ -87,6 +87,7 @@ export function ContentWorkspace({ section }: { section: Section }) {
       posts={data.posts}
       channels={data.channels}
       signed={signed}
+      object={data.objects.find((item) => item.id === selected.object_id) ?? null}
       onDone={() => setSelectedId("")}
     />
   );

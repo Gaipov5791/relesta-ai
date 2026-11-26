@@ -325,12 +325,12 @@ export function GenerateDialog({
 }
 
 /* ---------- Post review / edit ---------- */
-export function PostDialog({ post, posts, channels, signed, onClose }: { post: PostRow | null; posts: PostRow[]; channels: Channel[]; signed: Record<string, string>; onClose: () => void }) {
+export function PostDialog({ post, posts, channels, signed, object = null, onClose }: { post: PostRow | null; posts: PostRow[]; channels: Channel[]; signed: Record<string, string>; object?: ObjectRow | null; onClose: () => void }) {
   if (!post) return null;
   return <Dialog open onOpenChange={(v) => !v && onClose()}>
     <DialogContent className="max-h-[88dvh] touch-pan-y overflow-y-auto overscroll-contain sm:max-w-6xl">
       <DialogHeader><DialogTitle className="sr-only">#P-{post.number}</DialogTitle></DialogHeader>
-      <PostEditor key={`${post.id}:${post.edit_count}:${post.status}:${post.scheduled_at}`} post={post} posts={posts} channels={channels} signed={signed} onDone={onClose} />
+      <PostEditor key={`${post.id}:${post.edit_count}:${post.status}:${post.scheduled_at}`} post={post} posts={posts} channels={channels} signed={signed} object={object} onDone={onClose} />
     </DialogContent>
   </Dialog>;
 }
