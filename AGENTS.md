@@ -40,3 +40,4 @@ use the editor.
 - Import source inventories retain unassigned regional media until a team member links them to a project; prices and availability must retain source dates and never be inferred from promotional ranges.
 - Content routes use a shared ContentWorkspace and PostEditor; team-scoped database transactions save both languages and validate approval/scheduling atomically, and Telegram delivery requires an approved scheduled post to prevent bypassing human review.
 - Keep the managed public connection settings available to published builds; repair managed bindings through Lovable and never put private credentials in repository files.
+- WhatsApp Cloud API: webhook at /api/public/whatsapp/webhook (Meta HMAC verified), admin-only send via whatsappSend server fn; whatsapp_* tables readable only by team admins — server routes replace edge functions on this stack.

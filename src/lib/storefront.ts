@@ -76,11 +76,11 @@ export function readStorefront(notes: string): StorefrontMeta {
     const raw = (parsed as { storefront?: unknown }).storefront;
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyMeta;
     const record = raw as Record<string, unknown>;
-    const priceAsOf = typeof record.price_as_of === "string" && isIsoDate(record.price_as_of) ? record.price_as_of : null;
+    const priceAsOf = typeof record["price_as_of"] === "string" && isIsoDate(record["price_as_of"]) ? record["price_as_of"] : null;
     return {
       priceAsOf,
-      registry: asRegistry(record.registry),
-      listed: record.listed === true,
+      registry: asRegistry(record["registry"]),
+      listed: record["listed"] === true,
       photoConsent: record["photo_consent"] === true,
     };
   } catch {
@@ -97,7 +97,7 @@ export function writeStorefront(notes: string, meta: StorefrontMeta) {
   } catch {
     base = notes.trim() ? { ru: notes, en: notes } : { ru: "", en: "" };
   }
-  base.storefront = {
+  base["storefront"] = {
     price_as_of: meta.priceAsOf && isIsoDate(meta.priceAsOf) ? meta.priceAsOf : null,
     registry: asRegistry(meta.registry),
     listed: meta.listed === true,
@@ -134,7 +134,7 @@ export function priceAsOfLabel(price: number, currency: string, isoDate: string)
     month: "long",
     year: "numeric",
     timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, (month ?? 1) - 1, day)));
+  }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)));
   return `По данным застройщика, прайс от ${formatted}: ${formatPrice(price, currency, "ru")}`;
 }
 

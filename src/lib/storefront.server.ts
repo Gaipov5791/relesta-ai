@@ -20,7 +20,7 @@ const columns =
 function contacts(direction: DirectionSlug) {
   return {
     telegram: telegramLink(direction),
-    whatsapp: whatsappLink(process.env.PUBLIC_WHATSAPP_E164, direction),
+    whatsapp: whatsappLink(process.env["PUBLIC_WHATSAPP_E164"], direction),
   };
 }
 

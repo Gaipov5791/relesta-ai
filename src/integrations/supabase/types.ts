@@ -822,6 +822,114 @@ export type Database = {
           },
         ]
       }
+      whatsapp_contacts: {
+        Row: {
+          created_at: string
+          id: string
+          last_inbound_at: string | null
+          name: string
+          opted_out: boolean
+          opted_out_at: string | null
+          phone: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_inbound_at?: string | null
+          name?: string
+          opted_out?: boolean
+          opted_out_at?: string | null
+          phone: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_inbound_at?: string | null
+          name?: string
+          opted_out?: boolean
+          opted_out_at?: string | null
+          phone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_inbound: {
+        Row: {
+          body: string
+          from_phone: string
+          id: string
+          msg_type: string
+          payload: Json | null
+          received_at: string
+          wamid: string
+        }
+        Insert: {
+          body?: string
+          from_phone: string
+          id?: string
+          msg_type?: string
+          payload?: Json | null
+          received_at?: string
+          wamid: string
+        }
+        Update: {
+          body?: string
+          from_phone?: string
+          id?: string
+          msg_type?: string
+          payload?: Json | null
+          received_at?: string
+          wamid?: string
+        }
+        Relationships: []
+      }
+      whatsapp_messages: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          error_code: string | null
+          error_message: string | null
+          id: string
+          payload: Json | null
+          phone: string
+          status: string
+          status_at: string | null
+          template_name: string | null
+          updated_at: string
+          wamid: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          phone: string
+          status?: string
+          status_at?: string | null
+          template_name?: string | null
+          updated_at?: string
+          wamid?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          error_code?: string | null
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          phone?: string
+          status?: string
+          status_at?: string | null
+          template_name?: string | null
+          updated_at?: string
+          wamid?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -838,6 +946,7 @@ export type Database = {
       }
       create_content_post: { Args: { _input: Json }; Returns: Json }
       edit_content_post: { Args: { _input: Json }; Returns: undefined }
+      is_team_admin: { Args: { _user_id: string }; Returns: boolean }
       is_team_member: { Args: { _user_id: string }; Returns: boolean }
       save_publication: {
         Args: {
