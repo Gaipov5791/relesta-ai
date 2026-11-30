@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { bodyParamCount } from "@/lib/whatsapp-campaign";
 
 const Input = z.object({
   to: z.string().regex(/^\+?\d{8,15}$/),
@@ -9,13 +10,57 @@ const Input = z.object({
   params: z.array(z.string().max(1000)).max(20).default([]),
 });
 
+type GraphTemplate = {
+  name?: string;
+  language?: string;
+  status?: string;
+  components?: { type?: string; text?: string }[];
+};
+
+async function assertWhatsAppAdmin(userId: string) {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const { data: me } = await db.from("team_members").select("role").eq("user_id", userId).maybeSingle();
+  if (me?.role !== "admin") throw new Error("Только администратор может отправлять WhatsApp-сообщения");
+  return db;
+}
+
+export const listWhatsAppTemplates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertWhatsAppAdmin(context.userId);
+    const token = process.env["WHATSAPP_ACCESS_TOKEN"];
+    const wabaId = process.env["WHATSAPP_BUSINESS_ACCOUNT_ID"];
+    if (!token || !wabaId) throw new Error("WhatsApp не настроен");
+
+    const url = new URL(`https://graph.facebook.com/v21.0/${wabaId}/message_templates`);
+    url.searchParams.set("status", "APPROVED");
+    url.searchParams.set("limit", "100");
+    url.searchParams.set("fields", "name,language,status,components");
+
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const body = (await res.json().catch(() => ({}))) as { data?: GraphTemplate[]; error?: { message?: string } };
+    if (!res.ok) throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+
+    return (body.data ?? [])
+      .filter((row) => row.name && row.language)
+      .map((row) => {
+        const bodyText = row.components?.find((c) => (c.type ?? "").toUpperCase() === "BODY")?.text ?? "";
+        return {
+          name: row.name!,
+          language: row.language!,
+          status: row.status ?? "APPROVED",
+          bodyText,
+          paramCount: bodyParamCount(bodyText),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name) || a.language.localeCompare(b.language));
+  });
+
 export const whatsappSend = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => Input.parse(d))
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: me } = await db.from("team_members").select("role").eq("user_id", context.userId).maybeSingle();
-    if (me?.role !== "admin") throw new Error("Только администратор может отправлять WhatsApp-сообщения");
+    const db = await assertWhatsAppAdmin(context.userId);
     const token = process.env["WHATSAPP_ACCESS_TOKEN"];
     const phoneId = process.env["WHATSAPP_PHONE_NUMBER_ID"];
     if (!token || !phoneId) throw new Error("WhatsApp не настроен");

@@ -15,6 +15,7 @@ import {
   previewImport,
   toE164,
 } from "@/lib/broadcast";
+import { WhatsAppCampaignPanel } from "@/components/whatsapp-campaign-panel";
 
 const copy = {
   ru: {
@@ -329,6 +330,9 @@ export function BroadcastsPage() {
         <h1 className="font-display text-3xl md:text-4xl">{s.title}</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">{s.lead}</p>
       </header>
+      <div className="pt-4">
+        <WhatsAppCampaignPanel />
+      </div>
       <main className="max-w-3xl space-y-8 p-4 md:p-8">
         <section className="space-y-3">
           <h2 className="font-display text-2xl">{s.partner}</h2>
