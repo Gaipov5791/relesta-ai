@@ -41,3 +41,4 @@ use the editor.
 - Content routes use a shared ContentWorkspace and PostEditor; team-scoped database transactions save both languages and validate approval/scheduling atomically, and Telegram delivery requires an approved scheduled post to prevent bypassing human review.
 - Keep the managed public connection settings available to published builds; repair managed bindings through Lovable and never put private credentials in repository files.
 - WhatsApp Cloud API: webhook at /api/public/whatsapp/webhook (Meta HMAC verified), admin-only send via whatsappSend server fn; whatsapp_* tables readable only by team admins — server routes replace edge functions on this stack.
+- WhatsApp dialogs read existing tables under admin RLS; text replies use the existing authenticated send function with server-side window/opt-out checks and store request text alongside the send response, avoiding a separate chat schema.

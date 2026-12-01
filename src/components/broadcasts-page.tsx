@@ -16,9 +16,11 @@ import {
   toE164,
 } from "@/lib/broadcast";
 import { WhatsAppCampaignPanel } from "@/components/whatsapp-campaign-panel";
+import { WhatsAppDialogs } from "@/components/whatsapp-dialogs";
 
 const copy = {
   ru: {
+    pageTitle: "Рассылки и диалоги WhatsApp",
     title: "Рассылка WhatsApp",
     lead: "Тестовый режим. Сообщения записываются как sent_test и никуда не отправляются.",
     partner: "Партнёр",
@@ -58,6 +60,7 @@ const copy = {
     duplicate: "повторы",
   },
   en: {
+    pageTitle: "WhatsApp broadcasts & conversations",
     title: "WhatsApp broadcast",
     lead: "Test mode. Messages are stored as sent_test and nothing is sent outside.",
     partner: "Partner",
@@ -101,12 +104,22 @@ const copy = {
 async function loadBroadcasts() {
   const [partners, contacts, templates] = await Promise.all([
     supabase.from("partners").select("id,name").order("name"),
-    supabase.from("broadcast_contacts").select("id,partner_id,phone_e164,name,status,consent,source").order("imported_at", { ascending: false }),
-    supabase.from("message_templates").select("id,partner_id,body,approval_status,locale").order("created_at", { ascending: false }),
+    supabase
+      .from("broadcast_contacts")
+      .select("id,partner_id,phone_e164,name,status,consent,source")
+      .order("imported_at", { ascending: false }),
+    supabase
+      .from("message_templates")
+      .select("id,partner_id,body,approval_status,locale")
+      .order("created_at", { ascending: false }),
   ]);
   const error = partners.error || contacts.error || templates.error;
   if (error) throw error;
-  return { partners: partners.data ?? [], contacts: contacts.data ?? [], templates: templates.data ?? [] };
+  return {
+    partners: partners.data ?? [],
+    contacts: contacts.data ?? [],
+    templates: templates.data ?? [],
+  };
 }
 
 export function BroadcastsPage() {
@@ -126,8 +139,12 @@ export function BroadcastsPage() {
   const [replyText, setReplyText] = useState("");
 
   const selectedPartner = partnerId || q.data?.partners[0]?.id || "";
-  const contacts = (q.data?.contacts ?? []).filter((contact) => contact.partner_id === selectedPartner);
-  const templates = (q.data?.templates ?? []).filter((template) => template.partner_id === selectedPartner);
+  const contacts = (q.data?.contacts ?? []).filter(
+    (contact) => contact.partner_id === selectedPartner,
+  );
+  const templates = (q.data?.templates ?? []).filter(
+    (template) => template.partner_id === selectedPartner,
+  );
   const activeTemplate = templates.find((template) => template.id === templateId) ?? templates[0];
   useEffect(() => {
     if (!templateId && templates[0]) {
@@ -137,12 +154,21 @@ export function BroadcastsPage() {
   }, [templateId, templates]);
 
   const preview = useMemo(
-    () => previewImport(parseContactTable(table, source), contacts.map((contact) => ({ phone_e164: contact.phone_e164, status: contact.status }))),
+    () =>
+      previewImport(
+        parseContactTable(table, source),
+        contacts.map((contact) => ({ phone_e164: contact.phone_e164, status: contact.status })),
+      ),
     [table, source, contacts],
   );
-  const count = (action: (typeof preview)[number]["action"]) => preview.filter((row) => row.action === action).length;
+  const count = (action: (typeof preview)[number]["action"]) =>
+    preview.filter((row) => row.action === action).length;
   const plan = planTestBatch({
-    contacts: contacts.map((contact) => ({ id: contact.id, status: contact.status, consent: contact.consent })),
+    contacts: contacts.map((contact) => ({
+      id: contact.id,
+      status: contact.status,
+      consent: contact.consent,
+    })),
     templateApproved: activeTemplate?.approval_status === "approved",
     requested: batch,
   });
@@ -152,7 +178,11 @@ export function BroadcastsPage() {
     mutationFn: async () => {
       const name = partnerName.trim();
       if (!name) throw new Error(s.needPartner);
-      const { data, error } = await supabase.from("partners").insert({ name }).select("id").single();
+      const { data, error } = await supabase
+        .from("partners")
+        .insert({ name })
+        .select("id")
+        .single();
       if (error) throw error;
       return data.id;
     },
@@ -178,7 +208,7 @@ export function BroadcastsPage() {
             name: row.name,
             source: row.source || source,
             consent,
-            consent_confirmed_by: consent ? user.user?.id ?? null : null,
+            consent_confirmed_by: consent ? (user.user?.id ?? null) : null,
             consent_confirmed_at: consent ? now : null,
             locale: "en",
             status: "active",
@@ -192,7 +222,13 @@ export function BroadcastsPage() {
           .update({
             name: row.name,
             source: row.source || source,
-            ...(consent ? { consent: true, consent_confirmed_by: user.user?.id ?? null, consent_confirmed_at: now } : {}),
+            ...(consent
+              ? {
+                  consent: true,
+                  consent_confirmed_by: user.user?.id ?? null,
+                  consent_confirmed_at: now,
+                }
+              : {}),
           })
           .eq("phone_e164", row.phone!)
           .eq("status", "active");
@@ -214,7 +250,12 @@ export function BroadcastsPage() {
       if (activeTemplate && templateId) {
         const { error } = await supabase
           .from("message_templates")
-          .update({ body: text, approval_status: approval, locale: "en", variables: ["name", "sender_name"] })
+          .update({
+            body: text,
+            approval_status: approval,
+            locale: "en",
+            variables: ["name", "sender_name"],
+          })
           .eq("id", activeTemplate.id);
         if (error) throw error;
         return activeTemplate.id;
@@ -242,7 +283,8 @@ export function BroadcastsPage() {
   const launch = useMutation({
     mutationFn: async () => {
       if (!selectedPartner || !activeTemplate) throw new Error(s.needText);
-      if (body.trim() !== activeTemplate.body || activeTemplate.approval_status !== "approved") throw new Error(s.notApproved);
+      if (body.trim() !== activeTemplate.body || activeTemplate.approval_status !== "approved")
+        throw new Error(s.notApproved);
       if (!plan.ok) throw new Error(plan.reason === "not_approved" ? s.notApproved : s.none);
       const { data: campaign, error: campaignError } = await supabase
         .from("broadcast_campaigns")
@@ -259,7 +301,14 @@ export function BroadcastsPage() {
       const now = new Date().toISOString();
       const { data: messages, error: messageError } = await supabase
         .from("broadcast_messages")
-        .insert(plan.contactIds.map((contactId) => ({ campaign_id: campaign.id, contact_id: contactId, status: "sent_test", sent_at: now })))
+        .insert(
+          plan.contactIds.map((contactId) => ({
+            campaign_id: campaign.id,
+            contact_id: contactId,
+            status: "sent_test",
+            sent_at: now,
+          })),
+        )
         .select("id");
       if (messageError) throw messageError;
       const { error: deliveryError } = await supabase.from("deliveries").insert(
@@ -281,12 +330,23 @@ export function BroadcastsPage() {
       const contact = contacts.find((item) => item.phone_e164 === phone);
       if (!phone || !contact) throw new Error(s.none);
       if (isOptOut(replyText)) {
-        const { error } = await supabase.from("broadcast_contacts").update({ status: "opted_out" }).eq("id", contact.id);
+        const { error } = await supabase
+          .from("broadcast_contacts")
+          .update({ status: "opted_out" })
+          .eq("id", contact.id);
         if (error) throw error;
-        await supabase.from("broadcast_messages").update({ status: "opted_out" }).eq("contact_id", contact.id).eq("status", "sent_test");
+        await supabase
+          .from("broadcast_messages")
+          .update({ status: "opted_out" })
+          .eq("contact_id", contact.id)
+          .eq("status", "sent_test");
         return "opted" as const;
       }
-      const { data: existing, error: findError } = await supabase.from("leads").select("id").eq("phone", phone).limit(1);
+      const { data: existing, error: findError } = await supabase
+        .from("leads")
+        .select("id")
+        .eq("phone", phone)
+        .limit(1);
       if (findError) throw findError;
       if (existing?.[0]) {
         const { error } = await supabase
@@ -327,18 +387,34 @@ export function BroadcastsPage() {
   return (
     <div className="text-[13px]">
       <header className="px-4 pb-2 pt-8 md:px-8">
-        <h1 className="font-display text-3xl md:text-4xl">{s.title}</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">{s.lead}</p>
+        <h1 className="break-words font-display text-3xl md:text-4xl">{s.pageTitle}</h1>
       </header>
       <div className="pt-4">
+        <WhatsAppDialogs />
+      </div>
+      <div className="pt-8">
         <WhatsAppCampaignPanel />
       </div>
       <main className="max-w-3xl space-y-8 p-4 md:p-8">
+        <div className="space-y-2">
+          <h2 className="font-display text-2xl">{s.title}</h2>
+          <p className="text-muted-foreground">{s.lead}</p>
+        </div>
         <section className="space-y-3">
           <h2 className="font-display text-2xl">{s.partner}</h2>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Input value={partnerName} onChange={(event) => setPartnerName(event.target.value)} placeholder={s.partnerPh} />
-            <Button type="button" onClick={() => addPartner.mutate()} disabled={addPartner.isPending}>{s.addPartner}</Button>
+            <Input
+              value={partnerName}
+              onChange={(event) => setPartnerName(event.target.value)}
+              placeholder={s.partnerPh}
+            />
+            <Button
+              type="button"
+              onClick={() => addPartner.mutate()}
+              disabled={addPartner.isPending}
+            >
+              {s.addPartner}
+            </Button>
           </div>
           <select
             className="h-9 w-full rounded-md border border-input bg-transparent px-3"
@@ -351,7 +427,9 @@ export function BroadcastsPage() {
           >
             <option value="">{s.choose}</option>
             {q.data?.partners.map((partner) => (
-              <option key={partner.id} value={partner.id}>{partner.name}</option>
+              <option key={partner.id} value={partner.id}>
+                {partner.name}
+              </option>
             ))}
           </select>
         </section>
@@ -361,7 +439,12 @@ export function BroadcastsPage() {
           <p className="text-muted-foreground">{s.importHint}</p>
           <Label htmlFor="source">{s.source}</Label>
           <Input id="source" value={source} onChange={(event) => setSource(event.target.value)} />
-          <Textarea rows={6} value={table} onChange={(event) => setTable(event.target.value)} placeholder={"phone,name\n0501234567,Ada"} />
+          <Textarea
+            rows={6}
+            value={table}
+            onChange={(event) => setTable(event.target.value)}
+            placeholder={"phone,name\n0501234567,Ada"}
+          />
           <Input
             type="file"
             accept=".csv,.txt,.tsv,text/csv"
@@ -371,15 +454,29 @@ export function BroadcastsPage() {
             }}
           />
           <label className="flex items-start gap-2">
-            <input type="checkbox" className="mt-1" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={consent}
+              onChange={(event) => setConsent(event.target.checked)}
+            />
             <span>{s.consent}</span>
           </label>
           {preview.length > 0 && (
             <p>
-              {s.preview}: {count("insert")} {s.insert}, {count("refresh")} {s.refresh}, {count("keep_blocked")} {s.blocked}, {count("invalid")} {s.invalid}, {count("duplicate")} {s.duplicate}
+              {s.preview}: {count("insert")} {s.insert}, {count("refresh")} {s.refresh},{" "}
+              {count("keep_blocked")} {s.blocked}, {count("invalid")} {s.invalid},{" "}
+              {count("duplicate")} {s.duplicate}
             </p>
           )}
-          <Button type="button" onClick={() => saveContacts.mutate()} disabled={saveContacts.isPending || !preview.some((row) => row.action === "insert" || row.action === "refresh")}>
+          <Button
+            type="button"
+            onClick={() => saveContacts.mutate()}
+            disabled={
+              saveContacts.isPending ||
+              !preview.some((row) => row.action === "insert" || row.action === "refresh")
+            }
+          >
             {s.save}
           </Button>
         </section>
@@ -388,32 +485,85 @@ export function BroadcastsPage() {
           <h2 className="font-display text-2xl">{s.template}</h2>
           <div className="flex flex-wrap gap-2">
             {TEMPLATE_DRAFTS.map((draft) => (
-              <Button key={draft.id} type="button" variant="outline" size="sm" onClick={() => setBody(draft.body)}>
+              <Button
+                key={draft.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBody(draft.body)}
+              >
                 {draft.id}
               </Button>
             ))}
           </div>
           <Textarea rows={6} value={body} onChange={(event) => setBody(event.target.value)} />
-          <p className="text-muted-foreground">{activeTemplate?.approval_status === "approved" ? s.approved : s.draft}</p>
+          <p className="text-muted-foreground">
+            {activeTemplate?.approval_status === "approved" ? s.approved : s.draft}
+          </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => saveTemplate.mutate("draft")} disabled={saveTemplate.isPending}>{s.draft}</Button>
-            <Button type="button" onClick={() => saveTemplate.mutate("approved")} disabled={saveTemplate.isPending}>{s.approve}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => saveTemplate.mutate("draft")}
+              disabled={saveTemplate.isPending}
+            >
+              {s.draft}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => saveTemplate.mutate("approved")}
+              disabled={saveTemplate.isPending}
+            >
+              {s.approve}
+            </Button>
           </div>
         </section>
 
         <section className="space-y-3">
           <h2 className="font-display text-2xl">{s.launch}</h2>
           <Label htmlFor="batch">{s.batch}</Label>
-          <Input id="batch" type="number" min={1} max={250} value={batch} onChange={(event) => setBatch(Number(event.target.value))} />
-          <Button type="button" onClick={() => launch.mutate()} disabled={launch.isPending || !plan.ok}>{s.launch}</Button>
-          {!plan.ok && <p className="text-muted-foreground">{plan.reason === "not_approved" ? s.notApproved : s.none}</p>}
+          <Input
+            id="batch"
+            type="number"
+            min={1}
+            max={250}
+            value={batch}
+            onChange={(event) => setBatch(Number(event.target.value))}
+          />
+          <Button
+            type="button"
+            onClick={() => launch.mutate()}
+            disabled={launch.isPending || !plan.ok}
+          >
+            {s.launch}
+          </Button>
+          {!plan.ok && (
+            <p className="text-muted-foreground">
+              {plan.reason === "not_approved" ? s.notApproved : s.none}
+            </p>
+          )}
         </section>
 
         <section className="space-y-3">
           <h2 className="font-display text-2xl">{s.reply}</h2>
-          <Input value={replyPhone} onChange={(event) => setReplyPhone(event.target.value)} placeholder="+971501234567" />
-          <Textarea rows={3} value={replyText} onChange={(event) => setReplyText(event.target.value)} placeholder={s.replyPh} />
-          <Button type="button" onClick={() => recordReply.mutate()} disabled={recordReply.isPending || !replyText.trim()}>{s.record}</Button>
+          <Input
+            value={replyPhone}
+            onChange={(event) => setReplyPhone(event.target.value)}
+            placeholder="+971501234567"
+          />
+          <Textarea
+            rows={3}
+            value={replyText}
+            onChange={(event) => setReplyText(event.target.value)}
+            placeholder={s.replyPh}
+          />
+          <Button
+            type="button"
+            onClick={() => recordReply.mutate()}
+            disabled={recordReply.isPending || !replyText.trim()}
+          >
+            {s.record}
+          </Button>
         </section>
 
         <section className="space-y-3">
@@ -426,8 +576,14 @@ export function BroadcastsPage() {
             <ul className="divide-y border-y">
               {contacts.map((contact) => (
                 <li key={contact.id} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <span className="break-words">{contact.name || "—"} <span className="font-mono text-muted-foreground">{contact.phone_e164}</span></span>
-                  <span className="font-mono text-xs text-primary">{contact.status}{contact.consent ? " · consent" : ""}</span>
+                  <span className="break-words">
+                    {contact.name || "—"}{" "}
+                    <span className="font-mono text-muted-foreground">{contact.phone_e164}</span>
+                  </span>
+                  <span className="font-mono text-xs text-primary">
+                    {contact.status}
+                    {contact.consent ? " · consent" : ""}
+                  </span>
                 </li>
               ))}
             </ul>

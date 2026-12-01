@@ -5,9 +5,17 @@ export const Route = createFileRoute("/_authenticated/broadcasts")({
   head: () => ({
     meta: [
       { title: "Рассылка — Relesta AI" },
-      { name: "description", content: "WhatsApp-кампании и тестовая рассылка в рабочем пространстве Relesta AI." },
+      {
+        name: "description",
+        content:
+          "Входящие диалоги, текстовые ответы и WhatsApp-кампании в рабочем пространстве Relesta AI.",
+      },
       { property: "og:title", content: "Рассылка — Relesta AI" },
-      { property: "og:description", content: "WhatsApp-кампании и тестовая рассылка в рабочем пространстве Relesta AI." },
+      {
+        property: "og:description",
+        content:
+          "Входящие диалоги, текстовые ответы и WhatsApp-кампании в рабочем пространстве Relesta AI.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
