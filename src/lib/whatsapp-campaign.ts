@@ -1,5 +1,16 @@
 export type CampaignContact = { phone: string; name: string; source: "whatsapp" | "lead" };
 
+/** Accepts a raw Meta token as well as a pasted `Bearer …` value or quoted secret. */
+export function normalizeWhatsAppAccessToken(raw: string | undefined) {
+  let token = raw?.trim() ?? "";
+  const quote = token[0];
+  if ((quote === '"' || quote === "'") && token.endsWith(quote)) {
+    token = token.slice(1, -1).trim();
+  }
+  token = token.replace(/^\/\/\s*/, "");
+  return token.replace(/^Bearer\s+/i, "").trim();
+}
+
 export type HistoryRow = {
   date: string;
   template: string;

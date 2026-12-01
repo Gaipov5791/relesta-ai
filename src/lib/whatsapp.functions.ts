@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { bodyParamCount } from "@/lib/whatsapp-campaign";
+import { bodyParamCount, normalizeWhatsAppAccessToken } from "@/lib/whatsapp-campaign";
 
 const Input = z.object({
   to: z.string().regex(/^\+?\d{8,15}$/),
@@ -28,7 +28,7 @@ export const listWhatsAppTemplates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertWhatsAppAdmin(context.userId);
-    const token = process.env["WHATSAPP_ACCESS_TOKEN"];
+    const token = normalizeWhatsAppAccessToken(process.env["WHATSAPP_ACCESS_TOKEN"]);
     const wabaId = process.env["WHATSAPP_BUSINESS_ACCOUNT_ID"];
     if (!token || !wabaId) throw new Error("WhatsApp не настроен");
 
@@ -61,7 +61,7 @@ export const whatsappSend = createServerFn({ method: "POST" })
   .inputValidator((d) => Input.parse(d))
   .handler(async ({ data, context }) => {
     const db = await assertWhatsAppAdmin(context.userId);
-    const token = process.env["WHATSAPP_ACCESS_TOKEN"];
+    const token = normalizeWhatsAppAccessToken(process.env["WHATSAPP_ACCESS_TOKEN"]);
     const phoneId = process.env["WHATSAPP_PHONE_NUMBER_ID"];
     if (!token || !phoneId) throw new Error("WhatsApp не настроен");
 

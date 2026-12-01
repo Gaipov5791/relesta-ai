@@ -5,10 +5,20 @@ import {
   buildTemplateParams,
   filterContacts,
   mergeCampaignContacts,
+  normalizeWhatsAppAccessToken,
   waDigits,
 } from "./whatsapp-campaign";
 
 describe("whatsapp campaign helpers", () => {
+  it("removes whitespace, quotes and a Bearer prefix from pasted access tokens", () => {
+    expect(normalizeWhatsAppAccessToken("  EAAG_test_token  ")).toBe("EAAG_test_token");
+    expect(normalizeWhatsAppAccessToken("Bearer EAAG_test_token")).toBe("EAAG_test_token");
+    expect(normalizeWhatsAppAccessToken('"Bearer EAAG_test_token"')).toBe("EAAG_test_token");
+    expect(normalizeWhatsAppAccessToken("//EAAG_test_token")).toBe("EAAG_test_token");
+    expect(normalizeWhatsAppAccessToken("// Bearer EAAG_test_token")).toBe("EAAG_test_token");
+    expect(normalizeWhatsAppAccessToken(undefined)).toBe("");
+  });
+
   it("normalizes phones to digits", () => {
     expect(waDigits("+971 50 123 4567")).toBe("971501234567");
     expect(waDigits("12")).toBeNull();

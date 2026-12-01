@@ -24,3 +24,9 @@
 - [x] Add RU/EN editing, Telegram preview and persisted approval queue; both translations saved atomically under team access.
 - [x] Add publication calendar, channel filters, approval, rescheduling and return-to-review; keep calendar state when closing the editor.
 - [x] Verify actual RU/EN generation, save/readback, approval/calendar/reschedule/return flow, English UI and mobile scrolling; 28 tests passed and 393×764, 744×1133, 1133×744, 1280×832 and 819×551 checked.
+
+# WhatsApp live testing
+- [x] Grant Bakyt and Andrei administrator access for WhatsApp campaign testing.
+- [x] Normalize pasted WhatsApp access tokens, including the actual leading `//`, before Meta API calls; 8 focused tests passed.
+- [x] Verify the authenticated campaign panel on desktop/mobile and load the approved `hello_world` template from Meta without runtime errors.
+- [ ] Deliver a live WhatsApp test — blocked by Meta error 131058: `hello_world` can only be sent from a Public Test Number; the approved attempt was recorded as failed and no message was delivered to Bakyt or Andrei.
