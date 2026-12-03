@@ -1,0 +1,28 @@
+# Короткие ответы и фразы. Регистр не важен.
+# Одно слово совпадает отдельным словом. Фраза из нескольких слов ищется в тексте.
+# Stop проверяется раньше Yes.
+
+[stop]
+stop
+no
+unsubscribe
+do not message me
+don't message me
+dont message me
+please don't write
+stop writing
+стоп
+нет
+отпишите
+больше не пишите
+не пишите
+
+[yes]
+yes
+yeah
+yep
+sure
+interested
+ok
+okay
+да

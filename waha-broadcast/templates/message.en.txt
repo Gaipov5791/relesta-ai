@@ -1,0 +1,3 @@
+Hello, {name}!
+
+This is Relesta. We are writing about the property options we discussed with you. Reply YES and we will send the details. Reply STOP if you do not want further messages.

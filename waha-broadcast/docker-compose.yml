@@ -1,0 +1,39 @@
+# Порты наружу не публикуются: WAHA и вебхук доступны только в сети compose.
+# WHATSAPP_HOOK_URL намеренно не задаётся, чтобы одно входящее не пришло дважды.
+# Глобальный вебхук не используется; адрес прописывается в сессии default.
+
+services:
+  waha:
+    image: devlikeapro/waha:2026.11.1
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WAHA_LOCAL_STORE_BASE_DIR: /app/.sessions
+      WAHA_DASHBOARD_ENABLED: "false"
+      WAHA_PRINT_QR: "false"
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  mailer:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      WAHA_BASE_URL: http://waha:3000
+      WAHA_SESSION: default
+      WEBHOOK_URL: http://mailer:8080/webhook
+      DATABASE_PATH: /data/broadcast.db
+      TEMPLATE_PATH: /app/templates/message.en.txt
+      PHRASES_PATH: /app/phrases/replies.txt
+      QR_PATH: /data/qr.png
+    volumes:
+      - mailer_data:/data
+    depends_on:
+      - waha
+    command: ["python", "-m", "broadcast", "webhook"]
+
+volumes:
+  waha_sessions:
+  mailer_data:
