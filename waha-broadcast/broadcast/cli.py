@@ -1,9 +1,10 @@
-"""Команды: import, send, webhook, session, resolve-lid."""
+"""Команды: import, send, webhook, session, resolve-lid, health."""
 
 from __future__ import annotations
 
 import argparse
 
+from broadcast.alerts import alert_send_problems, run_health, state_path_for
 from broadcast.config import Settings, require_configured
 from broadcast.db import connect, list_stops, resolve_lid
 from broadcast.importer import import_workbook
@@ -39,6 +40,9 @@ def main(argv: list[str] | None = None) -> int:
     resolve_cmd.add_argument("lid")
     resolve_cmd.add_argument("phone")
     resolve_cmd.set_defaults(func=cmd_resolve)
+
+    health_cmd = commands.add_parser("health", help="Проверка WAHA/сессии; алерт в Telegram при смене")
+    health_cmd.set_defaults(func=cmd_health)
 
     args = parser.parse_args(argv)
     return args.func(args)
@@ -120,7 +124,28 @@ def cmd_send(args) -> int:
     if report.recovered:
         print(f"Переведено в needs_review из sending: {report.recovered}")
     print("«Принято» ещё не значит «доставлено». Доставка ставится только по message.ack от DEVICE и выше.")
+    if settings.telegram_bot_token and settings.telegram_chat_id:
+        telegram = TelegramClient(settings.telegram_bot_token, settings.telegram_chat_id)
+        if alert_send_problems(telegram, args.campaign, report):
+            print("Алерт о проблемах отправки ушёл в Telegram.")
     return 0
+
+
+def cmd_health(_args) -> int:
+    settings = Settings.from_env()
+    require_configured(settings.waha_api_key, "WAHA_API_KEY")
+    client = WahaClient(
+        settings.waha_base_url,
+        settings.waha_api_key,
+        settings.waha_session,
+        settings.waha_timeout,
+    )
+    telegram = None
+    if settings.telegram_bot_token and settings.telegram_chat_id:
+        telegram = TelegramClient(settings.telegram_bot_token, settings.telegram_chat_id)
+    code, summary = run_health(client, telegram, state_path_for(settings.database_path))
+    print(summary)
+    return code
 
 
 def cmd_webhook(_args) -> int:

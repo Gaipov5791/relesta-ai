@@ -109,6 +109,28 @@ docker compose exec mailer python -m broadcast resolve-lid 555@lid +971501111111
 
 Живой WhatsApp с машины разработчика этой сборкой не вызывается. QR и два номера проверяются на VPS.
 
+## Алерты
+
+Тот же `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`, что и для Yes. Отдельный чат не нужен.
+
+- Событие `session.status`: алерт при `FAILED` / `STOPPED`, одно сообщение при возврате в `WORKING`.
+- Команда `send`: алерт только если есть `failed` или `needs_review`.
+- Команда `health`: ping WAHA + статус сессии; алерт при смене состояния (файл `/data/alert_state.json`).
+
+Проверка вручную:
+
+```bash
+docker compose -p waha-broadcast exec mailer python -m broadcast health
+```
+
+На VPS cron каждые 5 минут (только этот стек):
+
+```bash
+*/5 * * * * cd /opt/waha-broadcast && docker compose -p waha-broadcast exec -T mailer python -m broadcast health >> /var/log/waha-broadcast-health.log 2>&1
+```
+
+Рассылку по лидам лучше запускать в **будни**. Массовый прогон по выходным в первой версии не рекомендуем.
+
 ## Тесты
 
 Локально, без WhatsApp и без Docker:

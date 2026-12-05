@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from broadcast.alerts import handle_session_status, session_status_from_payload, state_path_for
 from broadcast.db import add_stop, apply_ack, connect, mark_telegram_sent, match_recipient, record_inbound
 from broadcast.phrases import classify_reply, load_phrases
 from broadcast.phones import phone_from_chat_id
@@ -38,7 +39,17 @@ def handle_event(database: str | Path, event: dict, *, phrases, client, telegram
         return _ack(database, payload)
     if name == "message":
         return _message(database, payload, phrases=phrases, client=client, telegram=telegram)
+    if name == "session.status":
+        return _session_status(database, payload, telegram=telegram)
     return HookResult(200, "ignored")
+
+
+def _session_status(database: str | Path, payload: dict, *, telegram) -> HookResult:
+    status = session_status_from_payload(payload)
+    if not status:
+        return HookResult(200, "ignored_status")
+    action = handle_session_status(telegram, state_path_for(database), status)
+    return HookResult(200, action)
 
 
 def _ack(database: str | Path, payload: dict) -> HookResult:
