@@ -4,7 +4,7 @@
 
 services:
   waha:
-    image: devlikeapro/waha:2026.11.1
+    image: devlikeapro/waha:gows-2026.11.1
     restart: unless-stopped
     environment:
       WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}

@@ -8,7 +8,7 @@
 
 Два контейнера в одной сети, порты наружу не публикуются.
 
-- `waha` — образ `devlikeapro/waha:2026.11.1`, движок GOWS, ключ в заголовке `X-Api-Key`. Сессия хранится в volume `waha_sessions`.
+- `waha` — образ `devlikeapro/waha:gows-2026.11.1`, движок GOWS, ключ в заголовке `X-Api-Key`. Сессия хранится в volume `waha_sessions`.
 - `mailer` — импорт, отправка и вебхук `http://mailer:8080/webhook`. База — volume `mailer_data`, файл `/data/broadcast.db`.
 
 Глобальный `WHATSAPP_HOOK_URL` не задаётся: вебхук записан только в сессии `default`, чтобы одно входящее не пришло дважды.
