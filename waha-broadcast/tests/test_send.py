@@ -114,6 +114,31 @@ def test_client_error_can_be_retried(tmp_path):
     assert fake.attempts == 2
 
 
+def test_send_adds_jitter_above_the_base_pause(tmp_path):
+    database = tmp_path / "broadcast.db"
+    _campaign(database)
+    fake = FakeWaha()
+    sleeps: list[float] = []
+
+    class Rng:
+        def uniform(self, _low, _high):
+            return 0.4
+
+    report = send_campaign(
+        database,
+        "camp",
+        allowlist={PHONE},
+        template=TEMPLATE,
+        client=fake,
+        delay_seconds=5,
+        jitter_seconds=0.8,
+        rng=Rng(),
+        sleep=sleeps.append,
+    )
+    assert report.accepted == 1
+    assert sleeps == [5.4]
+
+
 def test_crashed_sending_row_is_not_retried(tmp_path):
     database = tmp_path / "broadcast.db"
     _campaign(database)

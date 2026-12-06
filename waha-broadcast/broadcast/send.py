@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,6 +41,17 @@ class SendReport:
     skipped_existing: int = 0
 
 
+def jittered_delay(base: float, jitter: float = 0.8, rng=None) -> float:
+    """Пауза не короче базовой. Сверху случайные миллисекунды, чтобы темп не был ровным."""
+    if base <= 0:
+        return 0.0
+    extra = 0.0
+    if jitter > 0:
+        source = rng if rng is not None else random
+        extra = float(source.uniform(0, jitter))
+    return base + extra
+
+
 def parse_allowlist(raw: str, default_region: str | None = None) -> set[str]:
     found: set[str] = set()
     for part in raw.replace(";", ",").split(","):
@@ -58,6 +70,8 @@ def send_campaign(
     client,
     delay_seconds: float = 0,
     grace_seconds: float = 0,
+    jitter_seconds: float = 0.8,
+    rng=None,
     sleep=time.sleep,
 ) -> SendReport:
     with send_lock(database):
@@ -69,6 +83,8 @@ def send_campaign(
             client=client,
             delay_seconds=delay_seconds,
             grace_seconds=grace_seconds,
+            jitter_seconds=jitter_seconds,
+            rng=rng,
             sleep=sleep,
         )
 
@@ -82,6 +98,8 @@ def _send_campaign(
     client,
     delay_seconds: float,
     grace_seconds: float,
+    jitter_seconds: float,
+    rng,
     sleep,
 ) -> SendReport:
     report = SendReport()
@@ -134,7 +152,7 @@ def _send_campaign(
         else:
             report.failed += 1
         if outcome in {"accepted", "needs_review"} and delay_seconds > 0:
-            sleep(delay_seconds)
+            sleep(jittered_delay(delay_seconds, jitter_seconds, rng))
     return report
 
 

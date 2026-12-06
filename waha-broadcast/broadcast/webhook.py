@@ -12,7 +12,7 @@ from broadcast.alerts import handle_session_status, session_status_from_payload,
 from broadcast.db import add_stop, apply_ack, connect, mark_telegram_sent, match_recipient, record_inbound
 from broadcast.phrases import classify_reply, load_phrases
 from broadcast.phones import phone_from_chat_id
-from broadcast.telegram import TelegramError, format_yes
+from broadcast.telegram import TelegramError, format_inbound
 from broadcast.waha import WEBHOOK_HEADER, WahaAmbiguous, WahaRejected
 
 _MAX_BODY = 1_000_000
@@ -86,11 +86,11 @@ def _message(database, payload: dict, *, phrases, client, telegram) -> HookResul
     try:
         if kind == "stop":
             _remember_stop(conn, client, chat_id, phone)
-        recipient = match_recipient(conn, phone, chat_id) if kind == "yes" else None
+        recipient = match_recipient(conn, phone, chat_id)
         campaign_id = recipient["campaign_id"] if recipient is not None else None
         recipient_phone = recipient["phone"] if recipient is not None else phone
         recipient_name = recipient["name"] if recipient is not None else ""
-        if kind == "yes" and recipient is not None:
+        if recipient is not None:
             telegram_status = "pending"
         else:
             telegram_status = "not_needed"
@@ -112,7 +112,7 @@ def _message(database, payload: dict, *, phrases, client, telegram) -> HookResul
     if telegram_status != "pending":
         return HookResult(200, kind if kind in {"stop", "yes", "other"} else "stored")
 
-    text = format_yes(campaign_id, recipient_name, recipient_phone or "", body)
+    text = format_inbound(campaign_id or "", recipient_name, recipient_phone or "", body, kind)
     try:
         telegram.send(text)
     except TelegramError:

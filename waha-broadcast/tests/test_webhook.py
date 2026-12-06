@@ -217,15 +217,18 @@ def test_stop_on_phone_blocks_the_next_campaign(tmp_path):
         save_campaign(conn, "second", [(PHONE, "Amina Karim"), (OTHER, "Second")])
     finally:
         conn.close()
+    telegram = FakeTelegram()
     result = handle_event(
         database,
         _event("No thanks", f"{OTHER}@c.us", "stop-2"),
         phrases=PHRASES,
         client=FakeWaha(),
-        telegram=FakeTelegram(),
+        telegram=telegram,
         session_name="default",
     )
-    assert result.action == "stop"
+    assert result.action == "telegram_sent"
+    assert "Stop" in telegram.messages[0]
+    assert OTHER in telegram.messages[0]
     sender = FakeWaha()
     report = send_campaign(
         database,
@@ -238,6 +241,24 @@ def test_stop_on_phone_blocks_the_next_campaign(tmp_path):
     assert report.accepted == 1
     assert report.skipped_stop == 1
     assert [item["chatId"] for item in sender.sent] == [f"{PHONE}@c.us"]
+
+
+def test_other_reply_from_recipient_is_forwarded(tmp_path):
+    database = tmp_path / "broadcast.db"
+    _accepted(database, "camp", PHONE, "Amina Karim", f"{PHONE}@c.us", "out-1")
+    telegram = FakeTelegram()
+    result = handle_event(
+        database,
+        _event("When can we talk?", f"{PHONE}@c.us", "in-other"),
+        phrases=PHRASES,
+        client=FakeWaha(),
+        telegram=telegram,
+        session_name="default",
+    )
+    assert result.action == "telegram_sent"
+    assert "Ответ" in telegram.messages[0]
+    assert "When can we talk?" in telegram.messages[0]
+    assert "Amina Karim" in telegram.messages[0]
 
 
 def test_ack_marks_delivered_only_from_device(tmp_path):

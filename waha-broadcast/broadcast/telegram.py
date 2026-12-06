@@ -31,6 +31,20 @@ class TelegramClient:
             raise TelegramError(f"HTTP {response.status_code}")
 
 
-def format_yes(campaign_id: str, name: str, phone: str, body: str) -> str:
+_KIND_LABEL = {"yes": "Yes", "stop": "Stop", "other": "Ответ"}
+
+
+def format_inbound(campaign_id: str, name: str, phone: str, body: str, kind: str) -> str:
     shown = name.strip() or "—"
-    return f"Кампания: {campaign_id}\nИмя: {shown}\nНомер: {phone}\nТекст: {body}"
+    label = _KIND_LABEL.get(kind, kind)
+    return (
+        f"Кампания: {campaign_id}\n"
+        f"Имя: {shown}\n"
+        f"Номер: {phone}\n"
+        f"Тип: {label}\n"
+        f"Текст: {body}"
+    )
+
+
+def format_yes(campaign_id: str, name: str, phone: str, body: str) -> str:
+    return format_inbound(campaign_id, name, phone, body, "yes")

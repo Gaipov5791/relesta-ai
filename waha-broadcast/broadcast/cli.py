@@ -6,7 +6,8 @@ import argparse
 
 from broadcast.alerts import alert_send_problems, run_health, state_path_for
 from broadcast.config import Settings, require_configured
-from broadcast.db import connect, list_stops, resolve_lid
+from broadcast.db import connect, get_warmup, list_stops, resolve_lid, resume_warmup
+from broadcast.drip import DripConfig, DripReport, run_drip
 from broadcast.importer import import_workbook
 from broadcast.phones import lid_chat_id, normalize_phone
 from broadcast.send import CampaignNotFound, parse_allowlist, send_campaign
@@ -43,6 +44,10 @@ def main(argv: list[str] | None = None) -> int:
 
     health_cmd = commands.add_parser("health", help="Проверка WAHA/сессии; алерт в Telegram при смене")
     health_cmd.set_defaults(func=cmd_health)
+
+    drip_cmd = commands.add_parser("drip", help="Одно сообщение по прогреву или снять паузу")
+    drip_cmd.add_argument("action", nargs="?", choices=("tick", "resume"), default="tick")
+    drip_cmd.set_defaults(func=cmd_drip)
 
     args = parser.parse_args(argv)
     return args.func(args)
@@ -102,6 +107,7 @@ def cmd_send(args) -> int:
             client=client,
             delay_seconds=settings.send_delay_seconds,
             grace_seconds=settings.send_review_grace_seconds,
+            jitter_seconds=settings.send_jitter_seconds,
         )
     except CampaignNotFound:
         print("Кампания не найдена.")
@@ -129,6 +135,94 @@ def cmd_send(args) -> int:
         if alert_send_problems(telegram, args.campaign, report):
             print("Алерт о проблемах отправки ушёл в Telegram.")
     return 0
+
+
+def cmd_drip(args) -> int:
+    settings = Settings.from_env()
+    if args.action == "resume":
+        return _cmd_resume(settings)
+    if not settings.drip_enabled:
+        print("DRIP_ENABLED выключен. Ничего не отправлено.")
+        return 0
+    require_configured(settings.waha_api_key, "WAHA_API_KEY")
+    template = load_template(settings.template_path)
+    client = WahaClient(
+        settings.waha_base_url,
+        settings.waha_api_key,
+        settings.waha_session,
+        settings.waha_timeout,
+    )
+    telegram = None
+    if settings.telegram_bot_token and settings.telegram_chat_id:
+        telegram = TelegramClient(settings.telegram_bot_token, settings.telegram_chat_id)
+    report = run_drip(
+        settings.database_path,
+        _drip_config(settings),
+        allowlist=settings.allowlist(),
+        template=template,
+        client=client,
+        telegram=telegram,
+    )
+    print(_drip_line(report))
+    if report.reported:
+        print("Дневной отчёт ушёл в Telegram.")
+    if report.action == "missing_campaign":
+        return 1
+    if report.action == "no_campaign":
+        return 1
+    return 0
+
+
+def _cmd_resume(settings: Settings) -> int:
+    conn = connect(settings.database_path)
+    try:
+        cleared = resume_warmup(conn)
+        row = get_warmup(conn)
+    finally:
+        conn.close()
+    if not cleared or row is None:
+        print("Паузы не было.")
+        return 0
+    print(f"Пауза снята. Потолок не выше {row['cap_limit']}. День старта не сброшен.")
+    return 0
+
+
+def _drip_config(settings: Settings) -> DripConfig:
+    return DripConfig(
+        enabled=settings.drip_enabled,
+        campaign_id=settings.drip_campaign,
+        timezone=settings.drip_timezone,
+        window_start=settings.drip_window_start,
+        window_end=settings.drip_window_end,
+        start_cap=settings.drip_start_cap,
+        growth=settings.drip_growth,
+        max_cap=settings.drip_max_cap,
+        quiet_after=settings.drip_quiet_after,
+        min_gap_seconds=settings.send_delay_seconds,
+    )
+
+
+def _drip_line(report: DripReport) -> str:
+    labels = {
+        "disabled": "DRIP_ENABLED выключен. Ничего не отправлено.",
+        "no_campaign": "DRIP_CAMPAIGN пуст.",
+        "missing_campaign": "Кампания не найдена.",
+        "paused": f"Рассылка на паузе: {report.detail}",
+        "outside": "Вне окна будней.",
+        "waiting": f"Ждём следующий слот. Сегодня {report.sent_today} из {report.cap}.",
+        "cap_reached": f"Дневной потолок выбран: {report.sent_today} из {report.cap}.",
+        "sent": (
+            f"Отправлено одно сообщение на {report.sent_phone}. "
+            f"Сегодня {report.sent_today} из {report.cap}."
+        ),
+        "empty": "В кампании не осталось получателей.",
+        "unresolved": f"В стоп-листе есть @lid без номера: {report.detail}",
+        "failed": f"Сообщение на {report.sent_phone} не принято.",
+        "needs_review": f"Сообщение на {report.sent_phone} требует проверки.",
+        "stopped": "Номер в стоп-листе.",
+        "session": f"Сессия не WORKING ({report.detail}). Отправка пропущена.",
+    }
+    return labels.get(report.action, report.action)
 
 
 def cmd_health(_args) -> int:

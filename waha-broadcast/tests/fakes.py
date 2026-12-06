@@ -14,7 +14,11 @@ class FakeWaha:
         self.lids: dict[str, dict] = {}
         self.failure: str | None = None
         self.failures_left = 0
+        self.session_status = "WORKING"
         self._lock = threading.Lock()
+
+    def get_session(self) -> dict:
+        return {"name": "default", "status": self.session_status}
 
     def check_exists(self, phone: str) -> dict:
         if phone in self.exists:

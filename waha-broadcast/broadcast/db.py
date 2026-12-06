@@ -63,11 +63,36 @@ CREATE TABLE IF NOT EXISTS inbound_messages (
 );
 
 CREATE INDEX IF NOT EXISTS idx_deliveries_message ON deliveries(message_id);
+
+CREATE TABLE IF NOT EXISTS warmup_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    started_on TEXT,
+    paused INTEGER NOT NULL DEFAULT 0,
+    pause_reason TEXT,
+    cap_limit INTEGER,
+    last_report_on TEXT,
+    resumed_at TEXT,
+    quiet_floor INTEGER,
+    session_ready INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);
 """
 
 
+_now_override: datetime | None = None
+
+
+def set_clock(moment: datetime | None) -> None:
+    """Подмена часов для одного запуска. Вебхук и drip живут в разных процессах."""
+    global _now_override
+    _now_override = moment
+
+
 def utcnow() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    moment = _now_override or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc).replace(microsecond=0).isoformat()
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
@@ -377,3 +402,216 @@ def delivery_row(conn: sqlite3.Connection, campaign_id: str, phone: str) -> sqli
         "SELECT * FROM deliveries WHERE campaign_id = ? AND phone = ?",
         (campaign_id, phone),
     ).fetchone()
+
+
+def get_warmup(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM warmup_state WHERE id = 1").fetchone()
+
+
+def ensure_warmup(conn: sqlite3.Connection, today_iso: str, weekday: bool) -> sqlite3.Row:
+    """Одна строка прогрева. Дата старта ставится в первый будний день, не в выходной."""
+    row = get_warmup(conn)
+    now = utcnow()
+    if row is None:
+        started = today_iso if weekday else None
+        with transaction(conn):
+            conn.execute(
+                """
+                INSERT INTO warmup_state
+                    (id, started_on, paused, session_ready, updated_at)
+                VALUES (1, ?, 0, 1, ?)
+                """,
+                (started, now),
+            )
+        return get_warmup(conn)
+    if row["started_on"] is None and weekday:
+        with transaction(conn):
+            conn.execute(
+                """
+                UPDATE warmup_state
+                SET started_on = ?, updated_at = ?
+                WHERE id = 1 AND started_on IS NULL
+                """,
+                (today_iso, now),
+            )
+        return get_warmup(conn)
+    return row
+
+
+def mark_paused(
+    conn: sqlite3.Connection,
+    reason: str,
+    cap_limit: int,
+    *,
+    quiet_floor: int | None = None,
+    session_ready: int | None = None,
+) -> bool:
+    now = utcnow()
+    with transaction(conn):
+        if quiet_floor is None and session_ready is None:
+            cursor = conn.execute(
+                """
+                UPDATE warmup_state
+                SET paused = 1, pause_reason = ?, cap_limit = ?, updated_at = ?
+                WHERE id = 1 AND paused = 0
+                """,
+                (reason, cap_limit, now),
+            )
+        else:
+            cursor = conn.execute(
+                """
+                UPDATE warmup_state
+                SET paused = 1,
+                    pause_reason = ?,
+                    cap_limit = ?,
+                    quiet_floor = COALESCE(?, quiet_floor),
+                    session_ready = COALESCE(?, session_ready),
+                    updated_at = ?
+                WHERE id = 1 AND paused = 0
+                """,
+                (reason, cap_limit, quiet_floor, session_ready, now),
+            )
+        return cursor.rowcount == 1
+
+
+def set_session_ready(conn: sqlite3.Connection, ready: int) -> None:
+    now = utcnow()
+    with transaction(conn):
+        conn.execute(
+            "UPDATE warmup_state SET session_ready = ?, updated_at = ? WHERE id = 1",
+            (1 if ready else 0, now),
+        )
+
+
+def resume_warmup(conn: sqlite3.Connection) -> bool:
+    """Снять паузу. Потолок и день старта не возвращаются к началу кривой."""
+    now = utcnow()
+    with transaction(conn):
+        cursor = conn.execute(
+            """
+            UPDATE warmup_state
+            SET paused = 0,
+                pause_reason = NULL,
+                resumed_at = ?,
+                session_ready = 0,
+                updated_at = ?
+            WHERE id = 1 AND paused = 1
+            """,
+            (now, now),
+        )
+        return cursor.rowcount == 1
+
+
+def mark_warmup_reported(conn: sqlite3.Connection, day_iso: str) -> None:
+    now = utcnow()
+    with transaction(conn):
+        conn.execute(
+            "UPDATE warmup_state SET last_report_on = ?, updated_at = ? WHERE id = 1",
+            (day_iso, now),
+        )
+
+
+def count_sent_between(conn: sqlite3.Connection, campaign_id: str, start_iso: str, end_iso: str) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS n FROM deliveries
+        WHERE campaign_id = ?
+          AND message_id IS NOT NULL AND message_id != ''
+          AND created_at >= ? AND created_at < ?
+        """,
+        (campaign_id, start_iso, end_iso),
+    ).fetchone()
+    return int(row["n"])
+
+
+def count_accepted_since(conn: sqlite3.Connection, campaign_id: str, start_iso: str) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS n FROM deliveries
+        WHERE campaign_id = ?
+          AND status IN ('accepted', 'delivered')
+          AND message_id IS NOT NULL AND message_id != ''
+          AND created_at >= ?
+        """,
+        (campaign_id, start_iso),
+    ).fetchone()
+    return int(row["n"])
+
+
+def count_replies_between(
+    conn: sqlite3.Connection,
+    campaign_id: str,
+    start_iso: str,
+    end_iso: str | None = None,
+) -> int:
+    if end_iso is None:
+        row = conn.execute(
+            """
+            SELECT COUNT(*) AS n FROM inbound_messages
+            WHERE campaign_id = ? AND kind != 'stop' AND created_at >= ?
+            """,
+            (campaign_id, start_iso),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            """
+            SELECT COUNT(*) AS n FROM inbound_messages
+            WHERE campaign_id = ? AND kind != 'stop'
+              AND created_at >= ? AND created_at < ?
+            """,
+            (campaign_id, start_iso, end_iso),
+        ).fetchone()
+    return int(row["n"])
+
+
+def count_stops_between(conn: sqlite3.Connection, start_iso: str, end_iso: str) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS n FROM stop_list
+        WHERE created_at >= ? AND created_at < ?
+        """,
+        (start_iso, end_iso),
+    ).fetchone()
+    return int(row["n"])
+
+
+def last_sent_at(conn: sqlite3.Connection, campaign_id: str) -> str | None:
+    row = conn.execute(
+        """
+        SELECT MAX(created_at) AS t FROM deliveries
+        WHERE campaign_id = ? AND message_id IS NOT NULL AND message_id != ''
+        """,
+        (campaign_id,),
+    ).fetchone()
+    if row is None or not row["t"]:
+        return None
+    return row["t"]
+
+
+def drip_candidates(conn: sqlite3.Connection, campaign_id: str, today_start_iso: str) -> list[sqlite3.Row]:
+    """Ещё не принятые WAHA. not_on_whatsapp и сегодняшний failed повторно не берём."""
+    return list(
+        conn.execute(
+            """
+            SELECT c.phone, c.name
+            FROM campaign_contacts cc
+            JOIN contacts c ON c.phone = cc.phone
+            WHERE cc.campaign_id = ?
+              AND NOT EXISTS (
+                    SELECT 1 FROM stop_list s WHERE s.phone = c.phone
+              )
+              AND NOT EXISTS (
+                    SELECT 1 FROM deliveries d
+                    WHERE d.campaign_id = cc.campaign_id
+                      AND d.phone = c.phone
+                      AND (
+                            d.status IN ('sending', 'accepted', 'delivered', 'needs_review')
+                         OR (d.status = 'failed' AND d.error = 'not_on_whatsapp')
+                         OR (d.status = 'failed' AND d.updated_at >= ?)
+                      )
+              )
+            ORDER BY c.phone
+            """,
+            (campaign_id, today_start_iso),
+        )
+    )
