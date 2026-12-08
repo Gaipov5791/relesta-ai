@@ -3,3 +3,5 @@ phonenumbers==9.0.44
 qrcode==8.2
 requests>=2.32
 tzdata>=2024.1
+# openpyxl сам подхватывает defusedxml: защита от XML-бомб в чужом .xlsx
+defusedxml==0.7.1

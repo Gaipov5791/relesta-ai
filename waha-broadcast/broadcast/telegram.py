@@ -25,13 +25,14 @@ class TelegramClient:
                 json={"chat_id": self.chat_id, "text": text},
                 timeout=self.timeout,
             )
-        except (requests.Timeout, requests.ConnectionError) as exc:
-            raise TelegramError(exc.__class__.__name__) from exc
+        except requests.RequestException as exc:
+            # Только имя класса: в тексте исключения requests бывает URL с токеном бота.
+            raise TelegramError(exc.__class__.__name__) from None
         if response.status_code >= 400:
             raise TelegramError(f"HTTP {response.status_code}")
 
 
-_KIND_LABEL = {"yes": "Yes", "stop": "Stop", "other": "Ответ"}
+_KIND_LABEL = {"yes": "Yes", "stop": "Stop", "no": "Не актуально", "other": "Ответ"}
 
 
 def format_inbound(campaign_id: str, name: str, phone: str, body: str, kind: str) -> str:

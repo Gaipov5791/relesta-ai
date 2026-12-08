@@ -5,7 +5,8 @@ from __future__ import annotations
 import requests
 
 WEBHOOK_HEADER = "X-Webhook-Secret"
-WEBHOOK_EVENTS = ["message", "message.ack", "session.status"]
+# message.any нужен ради исходящих с телефона: так видно, что оператор ответил клиенту.
+WEBHOOK_EVENTS = ["message", "message.any", "message.ack", "session.status"]
 
 
 class WahaAmbiguous(Exception):
@@ -50,6 +51,29 @@ def session_body(name: str, webhook_url: str, secret: str, *, start: bool) -> di
     }
 
 
+def linked_phone(session: dict | None) -> str | None:
+    """Номер, к которому сейчас привязана сессия (поле me.id, например 33600000001@c.us)."""
+    if not session:
+        return None
+    me = session.get("me")
+    if not isinstance(me, dict):
+        return None
+    raw = me.get("id")
+    if not isinstance(raw, str) or "@" not in raw:
+        return None
+    local = raw.split("@", 1)[0].split(":", 1)[0]
+    digits = "".join(character for character in local if character.isdigit())
+    return digits or None
+
+
+def webhook_events(session: dict | None, url: str) -> list[str]:
+    hooks = ((session or {}).get("config") or {}).get("webhooks") or []
+    for hook in hooks:
+        if isinstance(hook, dict) and hook.get("url") == url:
+            return list(hook.get("events") or [])
+    return []
+
+
 def webhook_urls(session: dict | None) -> list[str]:
     if not session:
         return []
@@ -83,6 +107,22 @@ class WahaClient:
 
     def restart_session(self) -> dict:
         return self._json("POST", f"/api/sessions/{self.session}/restart") or {}
+
+    def logout_session(self) -> dict:
+        """Отвязать текущий номер. Данные сессии стираются, нужен новый QR или код."""
+        return self._json("POST", f"/api/sessions/{self.session}/logout") or {}
+
+    def request_code(self, phone: str) -> str:
+        """Код привязки по номеру. Каждый новый запрос делает предыдущий код недействительным."""
+        result = self._json(
+            "POST",
+            f"/api/{self.session}/auth/request-code",
+            json={"phoneNumber": phone},
+        )
+        code = result.get("code") if isinstance(result, dict) else None
+        if not isinstance(code, str) or not code.strip():
+            raise WahaAmbiguous("WAHA не вернул код привязки")
+        return code.strip()
 
     def qr_png(self) -> bytes:
         response = self._raw(
@@ -124,13 +164,16 @@ class WahaClient:
         lid = chat_id.split("@", 1)[0]
         return self._json("GET", f"/api/{self.session}/lids/{lid}") or {}
 
-    def _json(self, method: str, path: str, *, json: dict | None = None, params: dict | None = None, allow_404: bool = False):
-        try:
-            response = self._raw(method, path, json=json, params=params)
-        except WahaAmbiguous:
-            raise
-        except WahaRejected:
-            raise
+    def _json(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: dict | None = None,
+        params: dict | None = None,
+        allow_404: bool = False,
+    ):
+        response = self._raw(method, path, json=json, params=params)
         if response.status_code == 404 and allow_404:
             return None
         self._raise_for_status(response)
@@ -160,7 +203,8 @@ class WahaClient:
                 params=params,
                 timeout=(5, self.timeout),
             )
-        except (requests.Timeout, requests.ConnectionError) as exc:
+        except requests.RequestException as exc:
+            # Любой сбой транспорта: неизвестно, дошёл ли запрос. Текст исключения не печатаем.
             raise WahaAmbiguous(exc.__class__.__name__) from exc
 
     def _raise_for_status(self, response: requests.Response) -> None:

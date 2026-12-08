@@ -66,6 +66,10 @@ class Settings:
     drip_growth: float
     drip_max_cap: int
     drip_quiet_after: int
+    drip_fail_streak: int
+    remind_after_minutes: int
+    remind_every_hours: int
+    remind_max: int
     telegram_bot_token: str
     telegram_chat_id: str
     template_path: Path
@@ -105,8 +109,12 @@ class Settings:
             drip_window_end=_clock("DRIP_WINDOW_END", "20:00"),
             drip_start_cap=_int("DRIP_START_CAP", 3),
             drip_growth=_float("DRIP_GROWTH", 1.18),
-            drip_max_cap=_int("DRIP_MAX_CAP", 40),
+            drip_max_cap=_int("DRIP_MAX_CAP", 30),
             drip_quiet_after=_int("DRIP_QUIET_AFTER", 20),
+            drip_fail_streak=_int("DRIP_FAIL_STREAK", 3),
+            remind_after_minutes=_int("REMIND_AFTER_MINUTES", 60),
+            remind_every_hours=_int("REMIND_EVERY_HOURS", 24),
+            remind_max=_int("REMIND_MAX", 3),
         )
 
     def allowlist(self) -> set[str]:

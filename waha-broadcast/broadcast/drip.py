@@ -24,6 +24,7 @@ from broadcast.db import (
     last_sent_at,
     mark_paused,
     mark_warmup_reported,
+    recent_drip_outcomes,
     recover_stuck,
     set_clock,
     set_session_ready,
@@ -47,6 +48,7 @@ class DripConfig:
     max_cap: int
     quiet_after: int
     min_gap_seconds: float
+    fail_streak: int = 3
 
 
 @dataclass
@@ -80,13 +82,24 @@ def daily_cap(
     return min(ceiling, cap)
 
 
+def business_days_between(start: date, day: date) -> int:
+    """Сколько будних дней прошло от start (включительно) до day (не включая).
+    Выходные рост не добавляют: в понедельник потолок не прыгает."""
+    if day <= start:
+        return 0
+    full_weeks, rest = divmod((day - start).days, 7)
+    count = full_weeks * 5
+    for offset in range(rest):
+        if (start + timedelta(days=full_weeks * 7 + offset)).weekday() < 5:
+            count += 1
+    return count
+
+
 def cap_on(started_on: str | None, day: date, config: DripConfig, cap_limit: int | None) -> int:
     if not started_on:
         index = 0
     else:
-        index = (day - date.fromisoformat(started_on)).days
-        if index < 0:
-            index = 0
+        index = business_days_between(date.fromisoformat(started_on), day)
     return daily_cap(
         index,
         start=config.start_cap,
@@ -173,12 +186,14 @@ def format_daily_report(
     stops: int,
     tomorrow_cap: int,
     rate_per_100: float | None,
+    declined: int = 0,
 ) -> str:
     rate = "—" if rate_per_100 is None else f"{rate_per_100:.0f}"
     return (
         "WAHA drip: итог дня\n"
         f"Отправлено: {sent}\n"
         f"Ответы: {replies}\n"
+        f"Не актуально: {declined}\n"
         f"Стопы: {stops}\n"
         f"Потолок завтра: {tomorrow_cap}\n"
         f"Ответов на 100: {rate} (цель 30)"
@@ -198,7 +213,7 @@ def run_drip(
     config: DripConfig,
     *,
     allowlist: set[str] | None,
-    template: str,
+    template,
     client,
     telegram=None,
     now: datetime | None = None,
@@ -251,7 +266,7 @@ def _run_locked(
     *,
     campaign_id: str,
     allowlist: set[str] | None,
-    template: str,
+    template,
     client,
     telegram,
     clock: datetime,
@@ -313,6 +328,11 @@ def _run_locked(
             else:
                 return DripReport("session", detail=status or "недоступна", reported=reported)
 
+            streak = _pause_if_failing(conn, state, config, today, telegram)
+            if streak is not None:
+                streak.reported = reported
+                return streak
+
             quiet = _pause_if_quiet(conn, state, config, today, tz, telegram)
             if quiet is not None:
                 quiet.reported = reported
@@ -372,6 +392,30 @@ def _pause_for_stops(conn, state, config, today, start_iso, end_iso, telegram):
     return get_warmup(conn), True
 
 
+def _pause_if_failing(conn, state, config, today, telegram) -> DripReport | None:
+    """Несколько отправок подряд не прошли — похоже на ограничение WhatsApp. Стоп до разбора."""
+    limit = int(config.fail_streak)
+    if limit <= 0:
+        return None
+    last = recent_drip_outcomes(conn, config.campaign_id.strip(), limit)
+    if len(last) < limit or any(status not in {"failed", "needs_review"} for status in last):
+        return None
+    _apply_pause(
+        conn,
+        state,
+        config,
+        today,
+        f"{limit} отправки подряд не прошли (возможно, ограничение WhatsApp — проверьте телефон)",
+        telegram,
+    )
+    fresh = get_warmup(conn)
+    return DripReport(
+        "paused",
+        cap=cap_on(fresh["started_on"], today, config, fresh["cap_limit"]),
+        detail=fresh["pause_reason"] or "",
+    )
+
+
 def _pause_if_quiet(conn, state, config, today, tz, telegram) -> DripReport | None:
     started = state["started_on"]
     if not started:
@@ -423,6 +467,7 @@ def _maybe_report(conn, state, config, local, today, tz, telegram, start_iso, en
     sent = count_sent_between(conn, campaign_id, start_iso, end_iso)
     replies = count_replies_between(conn, campaign_id, start_iso, end_iso)
     stops = count_stops_between(conn, start_iso, end_iso)
+    declined = count_stops_between(conn, start_iso, end_iso, reason="declined")
     started = state["started_on"]
     if started:
         since = start_of_day(started, tz)
@@ -440,6 +485,7 @@ def _maybe_report(conn, state, config, local, today, tz, telegram, start_iso, en
         stops=stops,
         tomorrow_cap=tomorrow,
         rate_per_100=rate,
+        declined=declined,
     )
     if telegram is None or not notify(telegram, text):
         return False
