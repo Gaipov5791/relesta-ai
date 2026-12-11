@@ -67,6 +67,7 @@ class Settings:
     drip_max_cap: int
     drip_quiet_after: int
     drip_fail_streak: int
+    drip_weekends: bool
     remind_after_minutes: int
     remind_every_hours: int
     remind_max: int
@@ -112,6 +113,7 @@ class Settings:
             drip_max_cap=_int("DRIP_MAX_CAP", 30),
             drip_quiet_after=_int("DRIP_QUIET_AFTER", 20),
             drip_fail_streak=_int("DRIP_FAIL_STREAK", 3),
+            drip_weekends=_bool("DRIP_WEEKENDS", False),
             remind_after_minutes=_int("REMIND_AFTER_MINUTES", 60),
             remind_every_hours=_int("REMIND_EVERY_HOURS", 24),
             remind_max=_int("REMIND_MAX", 3),

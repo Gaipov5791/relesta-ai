@@ -1,4 +1,4 @@
-"""Одно сообщение за запуск: будни, окно часов, дневной потолок и пауза при жалобах."""
+"""Одно сообщение за запуск: окно часов (будни или все дни), дневной потолок и пауза при жалобах."""
 
 from __future__ import annotations
 
@@ -49,6 +49,8 @@ class DripConfig:
     quiet_after: int
     min_gap_seconds: float
     fail_streak: int = 3
+    # True — шлём и в субботу/воскресенье. Потолок всё равно растёт только по будням.
+    weekends: bool = False
 
 
 @dataclass
@@ -118,7 +120,7 @@ def clock_time(local: datetime) -> time:
 
 
 def in_window(local: datetime, config: DripConfig) -> bool:
-    if local.weekday() >= 5:
+    if local.weekday() >= 5 and not config.weekends:
         return False
     current = clock_time(local)
     return config.window_start <= current < config.window_end
@@ -233,7 +235,7 @@ def run_drip(
     tz = ZoneInfo(config.timezone)
     local = clock.astimezone(tz)
     today = local.date()
-    weekday = today.weekday() < 5
+    weekday = today.weekday() < 5 or config.weekends
     start_iso, end_iso = day_bounds(local)
     source = rng if rng is not None else random
 

@@ -253,6 +253,7 @@ def _drip_config(settings: Settings) -> DripConfig:
         quiet_after=settings.drip_quiet_after,
         min_gap_seconds=settings.send_delay_seconds,
         fail_streak=settings.drip_fail_streak,
+        weekends=settings.drip_weekends,
     )
 
 
@@ -262,7 +263,7 @@ def _drip_line(report: DripReport) -> str:
         "no_campaign": "DRIP_CAMPAIGN пуст.",
         "missing_campaign": "Кампания не найдена.",
         "paused": f"Рассылка на паузе: {report.detail}",
-        "outside": "Вне окна будней.",
+        "outside": "Вне окна рассылки.",
         "waiting": f"Ждём следующий слот. Сегодня {report.sent_today} из {report.cap}.",
         "cap_reached": f"Дневной потолок выбран: {report.sent_today} из {report.cap}.",
         "sent": (

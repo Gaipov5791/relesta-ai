@@ -112,3 +112,30 @@ def test_cap_grows_on_weekdays_only():
     friday = cap_on("2026-12-14", date(2026, 12, 18), config, None)
     next_monday = cap_on("2026-12-14", date(2026, 12, 21), config, None)
     assert next_monday - friday <= 2
+
+
+def test_weekend_sending_when_enabled_but_cap_grows_on_weekdays_only(tmp_path):
+    saturday_noon = datetime(2026, 12, 12, 12, 30, tzinfo=DUBAI)
+    early = datetime(2026, 12, 12, 11, 30, tzinfo=DUBAI)
+    base = dict(
+        enabled=True, campaign_id="camp2", timezone="Asia/Dubai", window_start=time(12, 0),
+        window_end=time(19, 0), start_cap=3, growth=1.18, max_cap=30, quiet_after=20, min_gap_seconds=0,
+    )
+    database = tmp_path / "b.db"
+    conn = connect(database)
+    try:
+        save_campaign(conn, "camp2", [("971501234567", "Paul"), ("971501234568", "Ann")])
+    finally:
+        conn.close()
+    off = run_drip(database, DripConfig(**base), allowlist=None, template=TEMPLATES, client=FakeWaha(),
+                   telegram=FakeTelegram(), now=saturday_noon)
+    assert off.action == "outside"
+    weekend = DripConfig(**base, weekends=True)
+    assert run_drip(database, weekend, allowlist=None, template=TEMPLATES, client=FakeWaha(),
+                    telegram=FakeTelegram(), now=early).action == "outside"  # до 12:00 не шлём
+    sent = run_drip(database, weekend, allowlist=None, template=TEMPLATES, client=FakeWaha(),
+                    telegram=FakeTelegram(), now=saturday_noon)
+    assert sent.action == "sent", sent
+    friday = cap_on("2026-12-10", date(2026, 12, 11), weekend, None)
+    assert cap_on("2026-12-10", date(2026, 12, 12), weekend, None) == friday
+    assert cap_on("2026-12-10", date(2026, 12, 13), weekend, None) == friday
