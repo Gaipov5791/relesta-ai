@@ -25,7 +25,8 @@ def load_template(path: str | Path) -> str:
     file = Path(path)
     if not file.is_file():
         raise FileNotFoundError(f"Шаблон не найден: {file}")
-    return file.read_text(encoding="utf-8")
+    # Файл мог прийти с Windows-переводами строк: в WhatsApp уходит только \n.
+    return file.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
 def load_templates(path: str | Path) -> dict[str, str]:

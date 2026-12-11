@@ -15,3 +15,4 @@ def test_real_template_has_no_name_and_starts_with_hello():
     assert empty.startswith("Hello!")
     assert "{name}" not in named
     assert "{name}" not in empty
+    assert "\r" not in named
