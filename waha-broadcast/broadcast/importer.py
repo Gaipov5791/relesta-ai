@@ -42,7 +42,7 @@ class ImportReport:
 def import_workbook(
     file: str | Path,
     database: str | Path,
-    template: str,
+    template,
     *,
     default_region: str | None = None,
 ) -> ImportReport:
@@ -91,14 +91,15 @@ def import_workbook(
     finally:
         conn.close()
 
-    previews = [render_message(template, name) for _, name in contacts]
+    previews = [render_message(template, name, phone) for phone, name in contacts]
     return ImportReport(campaign_id, contacts, skipped, conflicts, previews)
 
 
 def _read_rows(path: Path) -> list[tuple[object, object]]:
     if not path.is_file():
         raise FileNotFoundError(f"Файл не найден: {path}")
-    workbook = load_workbook(path, read_only=True, data_only=False)
+    # data_only=True: для ячейки с формулой берём посчитанное значение, а не текст «=A1&...».
+    workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         sheet = workbook.worksheets[0]
         iterator = sheet.iter_rows(values_only=True)

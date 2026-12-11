@@ -12,6 +12,7 @@ from broadcast.db import (
     campaign_recipients,
     claim_send,
     connect,
+    contacted_elsewhere,
     finish_send,
     is_stopped,
     recover_stuck,
@@ -39,6 +40,7 @@ class SendReport:
     skipped_allowlist: int = 0
     skipped_stop: int = 0
     skipped_existing: int = 0
+    skipped_contacted: int = 0
 
 
 def jittered_delay(base: float, jitter: float = 0.8, rng=None) -> float:
@@ -66,13 +68,14 @@ def send_campaign(
     campaign_id: str,
     *,
     allowlist: set[str],
-    template: str,
+    template,
     client,
     delay_seconds: float = 0,
     grace_seconds: float = 0,
     jitter_seconds: float = 0.8,
     rng=None,
     sleep=time.sleep,
+    repeat: bool = False,
 ) -> SendReport:
     with send_lock(database):
         return _send_campaign(
@@ -84,6 +87,7 @@ def send_campaign(
             delay_seconds=delay_seconds,
             grace_seconds=grace_seconds,
             jitter_seconds=jitter_seconds,
+            repeat=repeat,
             rng=rng,
             sleep=sleep,
         )
@@ -94,13 +98,14 @@ def _send_campaign(
     campaign_id: str,
     *,
     allowlist: set[str],
-    template: str,
+    template,
     client,
     delay_seconds: float,
     grace_seconds: float,
     jitter_seconds: float,
     rng,
     sleep,
+    repeat: bool = False,
 ) -> SendReport:
     report = SendReport()
     conn = connect(database)
@@ -129,6 +134,10 @@ def _send_campaign(
             if is_stopped(conn, phone, None):
                 report.skipped_stop += 1
                 continue
+            # Одному человеку — одно сообщение за всё время, даже из разных кампаний.
+            if not repeat and contacted_elsewhere(conn, phone, campaign_id):
+                report.skipped_contacted += 1
+                continue
             action = claim_send(conn, campaign_id, phone)
         finally:
             conn.close()
@@ -156,7 +165,7 @@ def _send_campaign(
     return report
 
 
-def _deliver(database, campaign_id: str, phone: str, name: str, template: str, client) -> str:
+def _deliver(database, campaign_id: str, phone: str, name: str, template, client) -> str:
     try:
         checked = client.check_exists(phone)
     except WahaAmbiguous as exc:
@@ -188,7 +197,7 @@ def _deliver(database, campaign_id: str, phone: str, name: str, template: str, c
         )
         return "stopped"
 
-    text = render_message(template, name)
+    text = render_message(template, name, phone)
     try:
         result = client.send_text(chat_id, text)
     except WahaAmbiguous as exc:

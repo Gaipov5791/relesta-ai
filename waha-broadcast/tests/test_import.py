@@ -1,9 +1,10 @@
+from pathlib import Path
+
 from openpyxl import Workbook
 
 from broadcast.db import connect
 from broadcast.importer import import_workbook
 from broadcast.template import load_template
-from pathlib import Path
 
 TEMPLATE = load_template(Path(__file__).resolve().parents[1] / "templates" / "message.en.txt")
 
@@ -32,7 +33,7 @@ def test_lead_name_number_and_plus_string_collapse_to_one_contact(tmp_path):
     assert report.contacts == [("971501234567", "Amina Karim")]
     assert len(report.skipped) == 1
     assert report.conflicts == []
-    assert report.previews[0].startswith("Hello, Amina Karim!")
+    assert report.previews[0].startswith("Hello!\n")
 
     conn = connect(tmp_path / "broadcast.db")
     try:

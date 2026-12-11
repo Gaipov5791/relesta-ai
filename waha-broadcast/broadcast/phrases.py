@@ -8,8 +8,11 @@ from pathlib import Path
 _PUNCTUATION = re.compile(r"[^\w\s']+", re.UNICODE)
 
 
+_EXACT = "="
+
+
 def load_phrases(path: str | Path) -> dict[str, list[str]]:
-    phrases = {"stop": [], "yes": []}
+    phrases = {"stop": [], "no": [], "yes": []}
     section: str | None = None
     file = Path(path)
     if not file.is_file():
@@ -22,7 +25,11 @@ def load_phrases(path: str | Path) -> dict[str, list[str]]:
             section = raw[1:-1].strip().casefold()
             continue
         if section in phrases:
-            phrases[section].append(normalize_reply(raw))
+            # «=no» — совпадает только весь ответ целиком, а не слово внутри фразы.
+            if raw.startswith(_EXACT):
+                phrases[section].append(_EXACT + normalize_reply(raw[1:]))
+            else:
+                phrases[section].append(normalize_reply(raw))
     return phrases
 
 
@@ -38,6 +45,9 @@ def classify_reply(text: str, phrases: dict[str, list[str]]) -> str:
         return "other"
     if _matches(normal, phrases.get("stop", [])):
         return "stop"
+    # «Не актуально» — честный ответ, не жалоба: больше не пишем, но рассылку не тормозим.
+    if _matches(normal, phrases.get("no", [])):
+        return "no"
     if _matches(normal, phrases.get("yes", [])):
         return "yes"
     return "other"
@@ -47,6 +57,10 @@ def _matches(normal: str, phrases: list[str]) -> bool:
     words = normal.split(" ")
     for phrase in phrases:
         if not phrase:
+            continue
+        if phrase.startswith(_EXACT):
+            if normal == phrase[1:]:
+                return True
             continue
         if " " in phrase:
             if phrase in normal:

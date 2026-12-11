@@ -88,11 +88,15 @@ def set_clock(moment: datetime | None) -> None:
     _now_override = moment
 
 
-def utcnow() -> str:
+def _moment() -> datetime:
     moment = _now_override or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+    return moment.astimezone(timezone.utc).replace(microsecond=0)
+
+
+def utcnow() -> str:
+    return _moment().isoformat()
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
@@ -104,7 +108,141 @@ def connect(path: str | Path) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=30000")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+# Колонки, добавленные после первого запуска: старая база получает их через ALTER TABLE.
+_ADDED_COLUMNS = {
+    "inbound_messages": {
+        "answered_at": "TEXT",
+        "reminded_at": "TEXT",
+        "reminder_count": "INTEGER NOT NULL DEFAULT 0",
+    },
+}
+
+# Кто уже получил сообщение в любой кампании. Повторно таким не пишем.
+CONTACTED_STATUSES = ("sending", "accepted", "delivered", "needs_review")
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, columns in _ADDED_COLUMNS.items():
+        present = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for column, kind in columns.items():
+            if column not in present:
+                try:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                except sqlite3.OperationalError as exc:
+                    # Два процесса стартуют одновременно: второй увидит duplicate column.
+                    if "duplicate column" not in str(exc):
+                        raise
+
+
+def contacted_elsewhere(conn: sqlite3.Connection, phone: str, campaign_id: str) -> bool:
+    """Номеру уже писали в другой кампании (или сейчас пишут)."""
+    row = conn.execute(
+        f"""
+        SELECT 1 FROM deliveries
+        WHERE phone = ? AND campaign_id != ?
+          AND status IN ({",".join("?" * len(CONTACTED_STATUSES))})
+        LIMIT 1
+        """,
+        (phone, campaign_id, *CONTACTED_STATUSES),
+    ).fetchone()
+    return row is not None
+
+
+def is_our_message(conn: sqlite3.Connection, message_id: str) -> bool:
+    """Сообщение отправила сама рассылка, а не человек с телефона."""
+    row = conn.execute("SELECT 1 FROM deliveries WHERE message_id = ? LIMIT 1", (message_id,)).fetchone()
+    return row is not None
+
+
+def mark_answered(conn: sqlite3.Connection, chat_id: str, phone: str | None) -> int:
+    """Оператор ответил в этот чат вручную: напоминания по нему больше не нужны."""
+    now = utcnow()
+    phones = {phone} if phone else set()
+    for row in conn.execute("SELECT DISTINCT phone FROM deliveries WHERE chat_id = ?", (chat_id,)):
+        phones.add(row["phone"])
+    phone_list = sorted(p for p in phones if p)
+    marks = ",".join("?" * len(phone_list)) or "NULL"
+    with transaction(conn):
+        cursor = conn.execute(
+            f"""
+            UPDATE inbound_messages SET answered_at = ?
+            WHERE answered_at IS NULL AND created_at <= ?
+              AND (chat_id = ? OR phone IN ({marks}))
+            """,
+            (now, now, chat_id, *phone_list),
+        )
+        return cursor.rowcount
+
+
+def due_reminders(
+    conn: sqlite3.Connection,
+    *,
+    after_minutes: float,
+    every_hours: float,
+    max_count: int,
+) -> list[sqlite3.Row]:
+    """Отклики (yes/прочее) от получателей кампаний без ручного ответа.
+    Кто потом написал Stop или «не актуально» — в стоп-листе, ему не напоминаем."""
+    now = _moment()
+    first_cut = (now - timedelta(minutes=after_minutes)).isoformat()
+    repeat_cut = (now - timedelta(hours=every_hours)).isoformat()
+    return list(
+        conn.execute(
+            """
+            SELECT i.waha_id, i.campaign_id, i.phone, i.chat_id, i.body, i.kind,
+                   i.created_at, i.reminder_count, c.name
+            FROM inbound_messages i
+            LEFT JOIN contacts c ON c.phone = i.phone
+            WHERE i.campaign_id IS NOT NULL
+              AND i.kind IN ('yes', 'other')
+              AND i.answered_at IS NULL
+              AND i.reminder_count < ?
+              AND i.created_at <= ?
+              AND (i.reminded_at IS NULL OR i.reminded_at <= ?)
+              AND NOT EXISTS (
+                    SELECT 1 FROM stop_list s
+                    WHERE (i.phone IS NOT NULL AND s.phone = i.phone)
+                       OR (s.chat_id IS NOT NULL AND s.chat_id = i.chat_id)
+              )
+            ORDER BY i.created_at
+            """,
+            (max_count, first_cut, repeat_cut),
+        )
+    )
+
+
+def mark_reminded(conn: sqlite3.Connection, waha_ids: list[str]) -> None:
+    if not waha_ids:
+        return
+    now = utcnow()
+    with transaction(conn):
+        conn.executemany(
+            """
+            UPDATE inbound_messages
+            SET reminded_at = ?, reminder_count = reminder_count + 1
+            WHERE waha_id = ?
+            """,
+            [(now, waha_id) for waha_id in waha_ids],
+        )
+
+
+def recent_drip_outcomes(conn: sqlite3.Connection, campaign_id: str, limit: int) -> list[str]:
+    """Статусы последних попыток (новые первыми). not_on_whatsapp — не сбой WhatsApp, пропускаем."""
+    rows = conn.execute(
+        """
+        SELECT status FROM deliveries
+        WHERE campaign_id = ? AND status != 'sending'
+          AND NOT (status = 'failed' AND error = 'not_on_whatsapp')
+        ORDER BY updated_at DESC, id DESC
+        LIMIT ?
+        """,
+        (campaign_id, limit),
+    )
+    return [row["status"] for row in rows]
 
 
 @contextmanager
@@ -169,7 +307,7 @@ def campaign_recipients(conn: sqlite3.Connection, campaign_id: str) -> list[sqli
             FROM campaign_contacts cc
             JOIN contacts c ON c.phone = cc.phone
             WHERE cc.campaign_id = ?
-            ORDER BY c.phone
+            ORDER BY cc.rowid
             """,
             (campaign_id,),
         )
@@ -177,7 +315,8 @@ def campaign_recipients(conn: sqlite3.Connection, campaign_id: str) -> list[sqli
 
 
 def recover_stuck(conn: sqlite3.Connection, campaign_id: str, grace_seconds: float) -> int:
-    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=grace_seconds)).isoformat()
+    # Те же часы и тот же формат, что у updated_at: строки сравниваются корректно.
+    cutoff = (_moment() - timedelta(seconds=grace_seconds)).isoformat()
     now = utcnow()
     with transaction(conn):
         cursor = conn.execute(
@@ -217,10 +356,11 @@ def claim_send(conn: sqlite3.Connection, campaign_id: str, phone: str) -> str:
             conn.execute(
                 """
                 UPDATE deliveries
-                SET status = 'sending', error = NULL, message_id = NULL, updated_at = ?
+                SET status = 'sending', error = NULL, message_id = NULL,
+                    created_at = ?, updated_at = ?
                 WHERE campaign_id = ? AND phone = ?
                 """,
-                (now, campaign_id, phone),
+                (now, now, campaign_id, phone),
             )
             return "send"
         return "skip"
@@ -302,6 +442,13 @@ def add_stop(
             "INSERT INTO stop_list (phone, chat_id, reason, created_at) VALUES (?, ?, ?, ?)",
             (phone, chat_id, reason, now),
         )
+
+
+def remove_stop(conn: sqlite3.Connection, phone: str) -> int:
+    """Убрать номер из стоп-листа (вместе с его @lid). Только по прямой просьбе владельца номера."""
+    with transaction(conn):
+        cursor = conn.execute("DELETE FROM stop_list WHERE phone = ?", (phone,))
+        return cursor.rowcount
 
 
 def list_stops(conn: sqlite3.Connection) -> list[sqlite3.Row]:
@@ -502,6 +649,13 @@ def resume_warmup(conn: sqlite3.Connection) -> bool:
         return cursor.rowcount == 1
 
 
+def reset_warmup(conn: sqlite3.Connection) -> bool:
+    """Новый номер — новый прогрев: потолок снова с DRIP_START_CAP. Стоп-лист не трогаем."""
+    with transaction(conn):
+        cursor = conn.execute("DELETE FROM warmup_state WHERE id = 1")
+        return cursor.rowcount == 1
+
+
 def mark_warmup_reported(conn: sqlite3.Connection, day_iso: str) -> None:
     now = utcnow()
     with transaction(conn):
@@ -564,13 +718,19 @@ def count_replies_between(
     return int(row["n"])
 
 
-def count_stops_between(conn: sqlite3.Connection, start_iso: str, end_iso: str) -> int:
+def count_stops_between(
+    conn: sqlite3.Connection,
+    start_iso: str,
+    end_iso: str,
+    reason: str = "stop",
+) -> int:
+    """Отказы за период. По умолчанию только Stop: «не актуально» паузу не ставит."""
     row = conn.execute(
         """
         SELECT COUNT(*) AS n FROM stop_list
-        WHERE created_at >= ? AND created_at < ?
+        WHERE reason = ? AND created_at >= ? AND created_at < ?
         """,
-        (start_iso, end_iso),
+        (reason, start_iso, end_iso),
     ).fetchone()
     return int(row["n"])
 
@@ -610,7 +770,13 @@ def drip_candidates(conn: sqlite3.Connection, campaign_id: str, today_start_iso:
                          OR (d.status = 'failed' AND d.updated_at >= ?)
                       )
               )
-            ORDER BY c.phone
+              AND NOT EXISTS (
+                    SELECT 1 FROM deliveries o
+                    WHERE o.phone = c.phone
+                      AND o.campaign_id != cc.campaign_id
+                      AND o.status IN ('sending', 'accepted', 'delivered', 'needs_review')
+              )
+            ORDER BY cc.rowid
             """,
             (campaign_id, today_start_iso),
         )

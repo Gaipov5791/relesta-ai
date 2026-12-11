@@ -2,6 +2,12 @@
 # WHATSAPP_HOOK_URL намеренно не задаётся, чтобы одно входящее не пришло дважды.
 # Глобальный вебхук не используется; адрес прописывается в сессии default.
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   waha:
     image: devlikeapro/waha:gows-2026.11.1
@@ -14,6 +20,14 @@ services:
       WAHA_PRINT_QR: "false"
     volumes:
       - waha_sessions:/app/.sessions
+    logging: *logging
+    healthcheck:
+      # /ping отвечает без ключа и не трогает сессию.
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   mailer:
     build: .
@@ -31,7 +45,16 @@ services:
     volumes:
       - mailer_data:/data
     depends_on:
-      - waha
+      waha:
+        condition: service_started
+    logging: *logging
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     command: ["python", "-m", "broadcast", "webhook"]
 
 volumes:

@@ -1,4 +1,4 @@
-"""Первый запуск сессии default: вебхук в конфиге и QR, пока статус SCAN_QR_CODE."""
+"""Сессия default: вебхук в конфиге, привязка по QR или по коду, смена номера."""
 
 from __future__ import annotations
 
@@ -8,7 +8,18 @@ from pathlib import Path
 
 import qrcode
 
-from broadcast.waha import WahaAmbiguous, session_body, webhook_urls
+from broadcast.waha import (
+    WEBHOOK_EVENTS,
+    WahaAmbiguous,
+    WahaRejected,
+    linked_phone,
+    session_body,
+    webhook_events,
+    webhook_urls,
+)
+
+# WhatsApp держит код привязки около 2,5 минут, потом сессия уходит в FAILED.
+CODE_WAIT_SECONDS = 170
 
 
 class SessionError(Exception):
@@ -45,7 +56,8 @@ def ensure_session(client, webhook_url: str, secret: str) -> dict:
         client.start_session()
         return client.get_session() or {"name": client.session, "status": "STARTING", "config": body["config"]}
     urls = webhook_urls(current)
-    if webhook_url not in urls:
+    stale_events = sorted(webhook_events(current, webhook_url)) != sorted(WEBHOOK_EVENTS)
+    if webhook_url not in urls or stale_events:
         client.update_session(body["config"])
         current = client.get_session() or current
     status = str((current or {}).get("status") or "")
@@ -96,13 +108,79 @@ def pair_session(
     raise SessionError("Сессия не перешла в WORKING.")
 
 
+def release_number(client, *, attempts: int = 30, pause: float = 1, sleep=time.sleep) -> dict:
+    """Отвязать текущий номер и поднять чистую сессию до SCAN_QR_CODE."""
+    try:
+        client.logout_session()
+    except WahaRejected:
+        # Сессия могла быть не привязана (FAILED после истёкшего кода). Это не ошибка.
+        pass
+    return wait_for_pairing(client, attempts=attempts, pause=pause, sleep=sleep)
+
+
+def wait_for_pairing(client, *, attempts: int = 30, pause: float = 1, sleep=time.sleep) -> dict:
+    """Дождаться SCAN_QR_CODE (или WORKING). FAILED и STOPPED перезапускаются один раз."""
+    kicked = False
+    session: dict = {}
+    for _ in range(attempts):
+        session = client.get_session() or {}
+        status = str(session.get("status") or "")
+        if status in {"SCAN_QR_CODE", "WORKING"}:
+            return session
+        if status in {"FAILED", "STOPPED", ""} and not kicked:
+            kicked = True
+            if status == "FAILED":
+                client.restart_session()
+            else:
+                client.start_session()
+        sleep(pause)
+    raise SessionError(f"Сессия не дошла до SCAN_QR_CODE (статус {session.get('status') or 'неизвестен'}).")
+
+
+def pair_by_code(
+    client,
+    phone: str,
+    *,
+    wait_seconds: float = CODE_WAIT_SECONDS,
+    pause: float = 2,
+    sleep=time.sleep,
+    clock=time.monotonic,
+    out=print,
+) -> dict:
+    """Один код на номер. Пока ждём ввода, ни новый код, ни QR не запрашиваются:
+    любой из этих запросов делает выданный код недействительным."""
+    session = wait_for_pairing(client, sleep=sleep)
+    if str(session.get("status") or "") == "WORKING":
+        return session
+    code = client.request_code(phone)
+    out("")
+    out(f"КОД ПРИВЯЗКИ: {code}")
+    out("")
+    out("Введите его в течение 2 минут на телефоне с этим номером:")
+    out("WhatsApp Business → ⋮ → Связанные устройства → Привязка устройства →")
+    out("«Привязать по номеру телефона» → ввести код.")
+    out("Новый код не запрашивайте, пока этот не истёк: старый сразу перестанет работать.")
+    deadline = clock() + wait_seconds
+    while clock() < deadline:
+        sleep(pause)
+        session = client.get_session() or {}
+        status = str(session.get("status") or "")
+        if status == "WORKING":
+            return session
+        if status == "FAILED":
+            raise SessionError("Код не принят или истёк. Запустите команду ещё раз, будет новый код.")
+    raise SessionError("Код истёк. Запустите команду ещё раз, будет новый код.")
+
+
 def format_status(session: dict | None, stops: list) -> str:
     if session is None:
         lines = ["Сессия: не создана"]
     else:
+        phone = linked_phone(session)
         lines = [
             f"Сессия: {session.get('name', 'default')}",
             f"Статус: {session.get('status', 'неизвестен')}",
+            "Номер: " + (f"+{phone}" if phone else "не привязан"),
             "Вебхук: " + (", ".join(webhook_urls(session)) or "не настроен"),
         ]
     if not stops:

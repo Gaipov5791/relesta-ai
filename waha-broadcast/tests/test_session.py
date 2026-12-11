@@ -1,6 +1,5 @@
 from broadcast.session import ensure_session, pair_session
-from broadcast.waha import WEBHOOK_HEADER
-
+from broadcast.waha import WEBHOOK_EVENTS, WEBHOOK_HEADER
 
 SECRET = "secret-qr-value-do-not-print"
 
@@ -68,7 +67,7 @@ def test_missing_session_is_created_with_webhook_then_started():
     hook = client.created["config"]["webhooks"][0]
     assert client.starts == 1
     assert hook["url"] == "http://mailer:8080/webhook"
-    assert hook["events"] == ["message", "message.ack", "session.status"]
+    assert hook["events"] == ["message", "message.any", "message.ack", "session.status"]
     assert hook["customHeaders"] == [{"name": WEBHOOK_HEADER, "value": "webhook-secret"}]
     assert client.created["start"] is False
 
@@ -78,10 +77,22 @@ def test_working_session_with_the_same_webhook_is_left_alone():
         {
             "name": "default",
             "status": "WORKING",
-            "config": {"webhooks": [{"url": "http://mailer:8080/webhook"}]},
+            "config": {"webhooks": [{"url": "http://mailer:8080/webhook", "events": list(WEBHOOK_EVENTS)}]},
         }
     )
     ensure_session(client, "http://mailer:8080/webhook", "webhook-secret")
     assert client.starts == 0
     assert client.updates == 0
     assert client.created is None
+
+
+def test_old_webhook_without_message_any_is_updated():
+    client = MemorySession(
+        {
+            "name": "default",
+            "status": "WORKING",
+            "config": {"webhooks": [{"url": "http://mailer:8080/webhook", "events": ["message", "message.ack"]}]},
+        }
+    )
+    ensure_session(client, "http://mailer:8080/webhook", "webhook-secret")
+    assert client.updates == 1

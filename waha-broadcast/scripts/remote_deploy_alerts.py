@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import time
 from pathlib import Path
 
-import paramiko
+from _ssh import connect
 
-HOST = "185.229.251.166"
-KEY = os.path.expanduser("~/.ssh/id_ed25519")
 LOCAL = Path(__file__).resolve().parents[1]
 REMOTE = "/opt/waha-broadcast"
 
@@ -25,16 +22,7 @@ FILES = [
 
 
 def main() -> int:
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(
-        HOST,
-        username="root",
-        key_filename=KEY,
-        timeout=25,
-        allow_agent=False,
-        look_for_keys=False,
-    )
+    client = connect()
 
     def run(cmd: str, timeout: int = 300) -> str:
         stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)
@@ -93,18 +81,20 @@ def main() -> int:
     with sftp.file(f"{REMOTE}/_smoke_alert.py", "w") as fh:
         fh.write(smoke)
     sftp.close()
-    run(
-        f"cd {REMOTE} && docker compose -p waha-broadcast cp _smoke_alert.py mailer:/app/_smoke_alert.py"
-    )
-    run(
-        f"cd {REMOTE} && docker compose -p waha-broadcast exec -T -w /app mailer "
-        "python /app/_smoke_alert.py"
-    )
-    run(
-        f"cd {REMOTE} && docker compose -p waha-broadcast exec -T mailer "
-        "rm -f /app/_smoke_alert.py"
-    )
-    run(f"rm -f {REMOTE}/_smoke_alert.py")
+    try:
+        run(
+            f"cd {REMOTE} && docker compose -p waha-broadcast cp _smoke_alert.py mailer:/app/_smoke_alert.py"
+        )
+        run(
+            f"cd {REMOTE} && docker compose -p waha-broadcast exec -T -w /app mailer "
+            "python /app/_smoke_alert.py"
+        )
+    finally:
+        # Чистим и при ошибке: раньше файл оставался на сервере.
+        client.exec_command(
+            f"cd {REMOTE} && docker compose -p waha-broadcast exec -T mailer rm -f /app/_smoke_alert.py; "
+            f"rm -f {REMOTE}/_smoke_alert.py"
+        )[1].channel.recv_exit_status()
     client.close()
     print("DONE")
     return 0

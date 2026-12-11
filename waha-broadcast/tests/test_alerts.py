@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from broadcast.alerts import (
     alert_send_problems,

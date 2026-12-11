@@ -2,27 +2,15 @@
 
 from __future__ import annotations
 
-import os
 import sys
 
-import paramiko
+from _ssh import connect
 
-HOST = "185.229.251.166"
-KEY = os.path.expanduser("~/.ssh/id_ed25519")
 REMOTE = "/opt/waha-broadcast"
 
 
 def main() -> int:
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    client.connect(
-        HOST,
-        username="root",
-        key_filename=KEY,
-        timeout=25,
-        allow_agent=False,
-        look_for_keys=False,
-    )
+    client = connect()
 
     def run(cmd: str, timeout: int = 600) -> str:
         stdin, stdout, stderr = client.exec_command(cmd, timeout=timeout)

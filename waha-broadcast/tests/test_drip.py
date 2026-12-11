@@ -181,7 +181,7 @@ def test_silence_after_twenty_halves_a_grown_cap(tmp_path):
     conn = connect(database)
     try:
         row = get_warmup(conn)
-        assert row["cap_limit"] == 15
+        assert row["cap_limit"] == 8
         assert row["started_on"] == "2026-11-23"
         assert row["quiet_floor"] == 20
         cleared = resume_warmup(conn)
@@ -190,7 +190,7 @@ def test_silence_after_twenty_halves_a_grown_cap(tmp_path):
         conn.close()
     assert cleared is True
     assert fresh["paused"] == 0
-    assert fresh["cap_limit"] == 15
+    assert fresh["cap_limit"] == 8
     assert fresh["started_on"] == "2026-11-23"
     again = _tick(database, fake, MONDAY, telegram=telegram)
     assert again.action == "sent"

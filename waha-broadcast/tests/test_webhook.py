@@ -4,7 +4,14 @@ import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from broadcast.db import connect, delivery_row, finish_send, claim_send, save_campaign, unresolved_lids
+from broadcast.db import (
+    claim_send,
+    connect,
+    delivery_row,
+    finish_send,
+    save_campaign,
+    unresolved_lids,
+)
 from broadcast.phrases import classify_reply, load_phrases
 from broadcast.send import send_campaign
 from broadcast.waha import WEBHOOK_HEADER
@@ -20,7 +27,7 @@ def test_phrase_file_classifies_short_replies():
     assert classify_reply("Yes", PHRASES) == "yes"
     assert classify_reply("Yes please", PHRASES) == "yes"
     assert classify_reply("Stop", PHRASES) == "stop"
-    assert classify_reply("No thanks", PHRASES) == "stop"
+    assert classify_reply("No thanks", PHRASES) == "no"
     assert classify_reply("Please unsubscribe me", PHRASES) == "stop"
     assert classify_reply("know", PHRASES) == "other"
 
@@ -227,7 +234,7 @@ def test_stop_on_phone_blocks_the_next_campaign(tmp_path):
         session_name="default",
     )
     assert result.action == "telegram_sent"
-    assert "Stop" in telegram.messages[0]
+    assert "Не актуально" in telegram.messages[0]
     assert OTHER in telegram.messages[0]
     sender = FakeWaha()
     report = send_campaign(
