@@ -24,7 +24,9 @@ def test_only_english_template_is_shipped_and_everyone_gets_it():
     assert "relesta" not in text.casefold()
     assert "[" not in text, "в шаблоне остались квадратные скобки-заготовки"
     for name, phone in (("Полина", "971501111111"), ("Ekaterina", "79161234567"), ("Ravi", "971501111111")):
-        assert render_message(TEMPLATES, name, phone).startswith("Hello, ")
+        text = render_message(TEMPLATES, name, phone)
+        assert text.startswith("Hello!\n")
+        assert name not in text
 
 
 def test_language_follows_name_hint_and_phone():
@@ -42,13 +44,13 @@ def test_placeholder_names_become_a_plain_greeting():
     assert clean_name("jeren") == "Jeren"
     assert clean_name("JOHNSON") == "Johnson"
     assert clean_name("Mohammed Al Ali") == "Mohammed Al Ali"
-    both = {**TEMPLATES, "ru": "Здравствуйте, {name}!\n..."}
+    both = {"en": "Hello, {name}!\n...", "ru": "Здравствуйте, {name}!\n..."}
     ru = render_message(both, "Без имени (русскоговорящий из России)", "79161234567")
     en = render_message(both, "Без имени (англоговорящий из ОАЭ)", "971501111111")
     assert ru.startswith("Здравствуйте!\n")
     assert en.startswith("Hello!\n")
     assert render_message(both, "Полина", "971501111111").startswith("Здравствуйте, Полина!")
-    assert render_message(TEMPLATES, "Ravi", "971501111111").startswith("Hello, Ravi!")
+    assert render_message(both, "Ravi", "971501111111").startswith("Hello, Ravi!")
     assert "{name}" not in ru + en
 
 

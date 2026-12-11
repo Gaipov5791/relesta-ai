@@ -1,4 +1,4 @@
-Hello, {name}!
+Hello!
 
 You previously expressed interest in buying property abroad.
 
